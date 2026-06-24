@@ -14,10 +14,10 @@ Eine Access-Abfrage liefert **pro Standort (`TypStandortname`) genau eine Zeile*
 
 | Rolle | Erwarteter Objektname in Access | SQL-Archiv-Referenz |
 |--------|----------------------------------|----------------------|
-| Vergeben (Auftrag je KG) | `[Valorisierung ANG_VV_ATS]` | `20260413_Valorisierung ANG_VV_ATS` |
-| Bereits bezahlt (Anweisung je KG) | `[Valorisierung RG_RGDB_ANW]` | `20260302_Valorisierung RG_RGDB_ANW.txt` |
+| Vergeben (Auftrag je KG) | `[Valorisierung ANG_VV_ATS]` | `Valorisierung ANG_VV_ATS` |
+| Bereits bezahlt (Anweisung je KG) | `[Valorisierung RG_RGDB_ANW]` | `Valorisierung RG_RGDB_ANW.txt` |
 
-Wenn Ihre gespeicherten Abfragen **andere Namen** haben, in `20260413_QB_Kostenverfolgung_nach_KG.txt` die beiden `FROM […]`-Zeilen in den Unterabfragen `vergeben` und `bezahlt` anpassen.
+Wenn Ihre gespeicherten Abfragen **andere Namen** haben, in `QB_Kostenverfolgung_nach_KG.txt` die beiden `FROM […]`-Zeilen in den Unterabfragen `vergeben` und `bezahlt` anpassen.
 
 **Tabelle Budget:** `[01_Budgets und Reserven]` – Feld **`RechtHonorar`** (mit „t“).
 
@@ -46,7 +46,7 @@ Zusätzlich zu den Reserven: `BudgetStandortbezogen`, `StandortHonorare`, `Budge
 
 Access/Jet erwartet bei **mehr als einem JOIN** eine **verschachtelte** Form, z. B.  
 `FROM ( ( ( … ) AS combined LEFT JOIN … AS vergeben ON … ) LEFT JOIN … AS bezahlt ON … )`.  
-Ohne diese Klammern meldet Access oft einen **Syntaxfehler (fehlender Operator)** an der ersten oder zweiten `ON`-Klausel. Die Datei `20260413_QB_Kostenverfolgung_nach_KG.txt` ist entsprechend geklammert.
+Ohne diese Klammern meldet Access oft einen **Syntaxfehler (fehlender Operator)** an der ersten oder zweiten `ON`-Klausel. Die Datei `QB_Kostenverfolgung_nach_KG.txt` ist entsprechend geklammert.
 
 ## Lange SQL in Access
 
@@ -59,4 +59,4 @@ Access begrenzt die SQL-Länge einer Abfrage. Falls die gesamte Anweisung zu lan
 
 ## Datei
 
-- `20260413_QB_Kostenverfolgung_nach_KG.txt` – vollständige SQL zum Einfügen in Access (Abfrageentwurf → SQL-Ansicht). Beim Kopieren die **gesamte** Anweisung bis einschließlich `ORDER BY` übernehmen, damit die letzte `ON`-Zeile nicht abgeschnitten wird.
+- `QB_Kostenverfolgung_nach_KG.txt` – vollständige SQL zum Einfügen in Access (Abfrageentwurf → SQL-Ansicht). Beim Kopieren die **gesamte** Anweisung bis einschließlich `ORDER BY` übernehmen, damit die letzte `ON`-Zeile nicht abgeschnitten wird.
