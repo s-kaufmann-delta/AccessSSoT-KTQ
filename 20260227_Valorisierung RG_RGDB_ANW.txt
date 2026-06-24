@@ -1,0 +1,35 @@
+SELECT
+    [02_ANG_VV_ATS].[TypStandortname],
+    [03_RG_RGDB_ANW].UeberschreibungTypStandortname,
+    [03_RG_RGDB_ANW].Genehmigungszahl,
+    
+    [03_RG_RGDB_ANW].RechnungChronologie,
+    [03_RG_RGDB_ANW].RechnungTyp,
+    [03_RG_RGDB_ANW].Rechnungsnummer,
+    [03_RG_RGDB_ANW].GeprueftRechnungKorrektur,
+    [03_RG_RGDB_ANW].GeprueftRechnungPreisgleitung,
+    [03_RG_RGDB_ANW].GeprueftRechnungZwischensummeNetto,
+    [03_RG_RGDB_ANW].GeprueftRechnungSummeNachlassProzent,
+    [03_RG_RGDB_ANW].GeprueftRechnungSummeNetto,
+    [03_RG_RGDB_ANW].GeprueftRechnungSummeBasis,
+    [03_RG_RGDB_ANW].GeprueftRechnungSummeDeckungsruecklass,
+    [03_RG_RGDB_ANW].GeprueftRechnungSummeEinbehalt,
+    [03_RG_RGDB_ANW].GeprueftRechnungSummeHaftruecklass,
+    [03_RG_RGDB_ANW].GeprueftRechnungHaftruecklassbisDatum,
+    [03_RG_RGDB_ANW].GeprueftRechnungAbzugzuordenbareBauschaeden,
+    [03_RG_RGDB_ANW].GeprueftRechnungAnweisungSumme,
+     [03_RG_RGDB_ANW].AnweisungZahlungSumme,
+    [02_ANG_VV_ATS].GewerkecodeELAK,
+    [00_ELAK Codes].Kostengruppe,
+    IIF([00_ELAK Codes].Kostengruppe="02", Nz([03_RG_RGDB_ANW].AnweisungZahlungSumme, 0), NULL) AS KG02_AnweisungZahlungSumme,
+    IIF([00_ELAK Codes].Kostengruppe="03", Nz([03_RG_RGDB_ANW].AnweisungZahlungSumme, 0), NULL) AS KG03_AnweisungZahlungSumme,
+    IIF([00_ELAK Codes].Kostengruppe="04", Nz([03_RG_RGDB_ANW].AnweisungZahlungSumme, 0), NULL) AS KG04_AnweisungZahlungSumme,
+    IIF([00_ELAK Codes].Kostengruppe="05", Nz([03_RG_RGDB_ANW].AnweisungZahlungSumme, 0), NULL) AS KG05_AnweisungZahlungSumme,
+    IIF([00_ELAK Codes].Kostengruppe="06", Nz([03_RG_RGDB_ANW].AnweisungZahlungSumme, 0), NULL) AS KG06_AnweisungZahlungSumme,
+    IIF([00_ELAK Codes].Kostengruppe="07", Nz([03_RG_RGDB_ANW].AnweisungZahlungSumme, 0), NULL) AS KG07_AnweisungZahlungSumme,
+    IIF([00_ELAK Codes].Kostengruppe="08", Nz([03_RG_RGDB_ANW].AnweisungZahlungSumme, 0), NULL) AS KG08_AnweisungZahlungSumme
+FROM
+    ((([03_RG_RGDB_ANW]
+    LEFT JOIN [02_ANG_VV_ATS] ON [03_RG_RGDB_ANW].Genehmigungszahl = [02_ANG_VV_ATS].Genehmigungszahl)
+    LEFT JOIN [00_Standortbezeichnung] ON [02_ANG_VV_ATS].[TypStandortname] = [00_Standortbezeichnung].[TypStandortname])
+    LEFT JOIN [00_ELAK Codes] ON [02_ANG_VV_ATS].GewerkecodeELAK = [00_ELAK Codes].Gewerkecode);

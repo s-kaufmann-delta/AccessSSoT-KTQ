@@ -1,0 +1,37 @@
+SELECT 
+    budgets.ID,
+    budgets.Sortierungsnummer_Region,
+    budgets.GrobeBaukosten,
+    budgets.StandortRisiko,
+    budgets.StandortReserve,
+    budgets.BudgetStandortbezogen,
+    budgets.GutachtenHonorar,
+    budgets.BauKGHonorar,
+    budgets.RechtHonorar,
+    budgets.OEBAPlusHonorar,
+    budgets.PSHonorar,
+    budgets.UebergeordneteReserve,
+    budgets.BudgetUebergeordneteLeistungen,
+    budgets.regionaleProgrammReserve,
+    budgets.BudgetProgrammReserve,
+    budgets.BauherrenReserve,
+    standorte.Programmname,
+    standorte.Region
+FROM 
+    [01_Budgets und Reserven] AS budgets
+LEFT JOIN
+    (
+        SELECT DISTINCT 
+            s.Sortierungsnummer_Region,
+            s.Programmname,
+            s.Region
+        FROM [00_Standortbezeichnung] AS s
+        WHERE s.Sortierungsnummer_Region IS NOT NULL 
+            AND (s.Programmname IS NULL OR Trim(s.Programmname) <> "Übergeordnete Positionen")
+            AND (s.Region IS NULL OR Trim(s.Region) <> "Übergeordnete Positionen")
+    ) AS standorte
+    ON budgets.Sortierungsnummer_Region = standorte.Sortierungsnummer_Region
+ORDER BY 
+    standorte.Programmname,
+    standorte.Region;
+

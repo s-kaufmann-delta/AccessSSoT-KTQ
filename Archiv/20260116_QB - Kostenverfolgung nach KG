@@ -1,0 +1,103 @@
+SELECT 
+    standort.Sortierungsnummer_Region, 
+    standort.Programmname, 
+    standort.Region, 
+    standort.[Typ+Standortname], 
+    standort.[Maßnahme_PP-BD6], 
+    standort.StandortbezogenPB01_24GeprueftAngebotssumme, 
+    standort.StandortbezogenPB01_24Auftragssumme, 
+    standort.StandortbezogenPB01_24AnweisungZahlungSumme, 
+    standort.StandortbezogenPB01_24GeprueftRechnung, 
+    standort.StandortRisiko, 
+    standort.PrognBAK, 
+    standort.StandortReserve, 
+    standort.BudgetStandortbezogen, 
+    standort.BauKGHonorar, 
+    standort.RechtHonorar, 
+    standort.GutachtenHonorar, 
+    standort.OEBAPlusHonorar, 
+    standort.PSHonorar, 
+    standort.UebergeordneteLeistungenReserve, 
+    standort.BudgetUebergeordneteLeistungen, 
+    standort.UebergeordneteLeistungenPB01_24GeprueftAngebotssumme, 
+    standort.UebergeordneteLeistungenPB01_24Auftragssumme, 
+    standort.UebergeordneteLeistungenPB01_24AnweisungZahlungSumme, 
+    standort.UebergeordneteLeistungenPB01_24GeprueftRechnung, 
+    standort.RegionaleProgrammReserve, 
+    standort.BudgetProgrammReserve, 
+    standort.BauherrenReserve,
+    kg.PB01_24Auftragssumme,
+    kg.PB01_24AnweisungZahlungSumme,
+    kg.AnzahlPB01_24Auftragssumme,
+    kg.AnzahlPB01_24AnweisungZahlungSumme,
+    Format(Nz(kg.KG01_PB01_24Auftragssumme,0),"Currency") AS KG01_PB01_24Auftragssumme,
+    Format(Nz(kg.KG02_PB01_24Auftragssumme,0),"Currency") AS KG02_PB01_24Auftragssumme,
+    Format(Nz(kg.KG03_PB01_24Auftragssumme,0),"Currency") AS KG03_PB01_24Auftragssumme,
+    Format(Nz(kg.KG04_PB01_24Auftragssumme,0),"Currency") AS KG04_PB01_24Auftragssumme,
+    Format(Nz(kg.KG05_PB01_24Auftragssumme,0),"Currency") AS KG05_PB01_24Auftragssumme,
+    Format(Nz(kg.KG06_PB01_24Auftragssumme,0),"Currency") AS KG06_PB01_24Auftragssumme,
+    Format(Nz(kg.KG07_PB01_24Auftragssumme,0),"Currency") AS KG07_PB01_24Auftragssumme,
+    Format(Nz(kg.KG08_PB01_24Auftragssumme,0),"Currency") AS KG08_PB01_24Auftragssumme,
+    Format(Nz(kg.KG01_PB01_24AnweisungZahlungSumme,0),"Currency") AS KG01_PB01_24AnweisungZahlungSumme,
+    Format(Nz(kg.KG02_PB01_24AnweisungZahlungSumme,0),"Currency") AS KG02_PB01_24AnweisungZahlungSumme,
+    Format(Nz(kg.KG03_PB01_24AnweisungZahlungSumme,0),"Currency") AS KG03_PB01_24AnweisungZahlungSumme,
+    Format(Nz(kg.KG04_PB01_24AnweisungZahlungSumme,0),"Currency") AS KG04_PB01_24AnweisungZahlungSumme,
+    Format(Nz(kg.KG05_PB01_24AnweisungZahlungSumme,0),"Currency") AS KG05_PB01_24AnweisungZahlungSumme,
+    Format(Nz(kg.KG06_PB01_24AnweisungZahlungSumme,0),"Currency") AS KG06_PB01_24AnweisungZahlungSumme,
+    Format(Nz(kg.KG07_PB01_24AnweisungZahlungSumme,0),"Currency") AS KG07_PB01_24AnweisungZahlungSumme,
+    Format(Nz(kg.KG08_PB01_24AnweisungZahlungSumme,0),"Currency") AS KG08_PB01_24AnweisungZahlungSumme
+FROM 
+    [Kostenverfolgung_Standortbezogen] AS standort
+LEFT JOIN 
+    (
+        SELECT
+            daten.Programmname,
+            daten.Region,
+            daten.[Typ+Standortname],
+            Sum(Nz(daten.PB01_24Auftragssumme, 0)) AS PB01_24Auftragssumme,
+            Sum(Nz(daten.PB01_24AnweisungZahlungSumme, 0)) AS PB01_24AnweisungZahlungSumme,
+            Sum(IIf(Nz(daten.PB01_24Auftragssumme, 0) <> 0, 1, 0)) AS AnzahlPB01_24Auftragssumme,
+            Sum(IIf(Nz(daten.PB01_24AnweisungZahlungSumme, 0) <> 0, 1, 0)) AS AnzahlPB01_24AnweisungZahlungSumme,
+            Sum(IIf(daten.Kostengruppe = "01", Nz(daten.PB01_24Auftragssumme, 0), 0)) AS KG01_PB01_24Auftragssumme,
+            Sum(IIf(daten.Kostengruppe = "02", Nz(daten.PB01_24Auftragssumme, 0), 0)) AS KG02_PB01_24Auftragssumme,
+            Sum(IIf(daten.Kostengruppe = "03", Nz(daten.PB01_24Auftragssumme, 0), 0)) AS KG03_PB01_24Auftragssumme,
+            Sum(IIf(daten.Kostengruppe = "04", Nz(daten.PB01_24Auftragssumme, 0), 0)) AS KG04_PB01_24Auftragssumme,
+            Sum(IIf(daten.Kostengruppe = "05", Nz(daten.PB01_24Auftragssumme, 0), 0)) AS KG05_PB01_24Auftragssumme,
+            Sum(IIf(daten.Kostengruppe = "06", Nz(daten.PB01_24Auftragssumme, 0), 0)) AS KG06_PB01_24Auftragssumme,
+            Sum(IIf(daten.Kostengruppe = "07", Nz(daten.PB01_24Auftragssumme, 0), 0)) AS KG07_PB01_24Auftragssumme,
+            Sum(IIf(daten.Kostengruppe = "08", Nz(daten.PB01_24Auftragssumme, 0), 0)) AS KG08_PB01_24Auftragssumme,
+            Sum(IIf(daten.Kostengruppe = "01", Nz(daten.PB01_24AnweisungZahlungSumme, 0), 0)) AS KG01_PB01_24AnweisungZahlungSumme,
+            Sum(IIf(daten.Kostengruppe = "02", Nz(daten.PB01_24AnweisungZahlungSumme, 0), 0)) AS KG02_PB01_24AnweisungZahlungSumme,
+            Sum(IIf(daten.Kostengruppe = "03", Nz(daten.PB01_24AnweisungZahlungSumme, 0), 0)) AS KG03_PB01_24AnweisungZahlungSumme,
+            Sum(IIf(daten.Kostengruppe = "04", Nz(daten.PB01_24AnweisungZahlungSumme, 0), 0)) AS KG04_PB01_24AnweisungZahlungSumme,
+            Sum(IIf(daten.Kostengruppe = "05", Nz(daten.PB01_24AnweisungZahlungSumme, 0), 0)) AS KG05_PB01_24AnweisungZahlungSumme,
+            Sum(IIf(daten.Kostengruppe = "06", Nz(daten.PB01_24AnweisungZahlungSumme, 0), 0)) AS KG06_PB01_24AnweisungZahlungSumme,
+            Sum(IIf(daten.Kostengruppe = "07", Nz(daten.PB01_24AnweisungZahlungSumme, 0), 0)) AS KG07_PB01_24AnweisungZahlungSumme,
+            Sum(IIf(daten.Kostengruppe = "08", Nz(daten.PB01_24AnweisungZahlungSumme, 0), 0)) AS KG08_PB01_24AnweisungZahlungSumme
+        FROM
+            (
+                SELECT
+                    val.Programmname,
+                    val.Region,
+                    val.[Typ+Standortname],
+                    val.PB01_24Auftragssumme,
+                    val.PB01_24AnweisungZahlungSumme,
+                    IIf(elak.Gewerkecode IS NULL, "##NOMATCH##", elak.Kostengruppe) AS Kostengruppe
+                FROM
+                    [QB - Valorisierung VV + Aufträge + Rechnungen + Anweisungen] AS val
+                    LEFT JOIN [00_ELAK Codes] AS elak 
+                        ON IIf(InStr(val.Gewerkecode, ".") > 0, 
+                               Left(val.Gewerkecode, InStr(val.Gewerkecode, ".") - 1), 
+                               val.Gewerkecode) = elak.Gewerkecode
+            ) AS daten
+        GROUP BY
+            daten.Programmname,
+            daten.Region,
+            daten.[Typ+Standortname]
+    ) AS kg
+    ON Trim(standort.[Typ+Standortname]) = Trim(kg.[Typ+Standortname])
+        AND standort.Programmname = kg.Programmname
+        AND standort.Region = kg.Region
+ORDER BY 
+    standort.Sortierungsnummer_Region;
+

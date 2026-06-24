@@ -1,0 +1,53 @@
+SELECT
+    daten.Programmname,
+    daten.Region,
+    daten.[Typ+Standortname],
+    daten.Entscheidungsart,
+    daten.Gewerkecode,
+    daten.BetroffenePartei,
+    daten.[Leistung-Projekt],
+    daten.PB01_24Auftragssumme,
+    daten.PB01_24AnweisungZahlungSumme,
+    daten.ZuweisungBudget,
+    IIf(Nz(daten.PB01_24Auftragssumme, 0) <> 0, 1, 0) AS AnzahlPB01_24Auftragssumme,
+    IIf(Nz(daten.PB01_24AnweisungZahlungSumme, 0) <> 0, 1, 0) AS AnzahlPB01_24AnweisungZahlungSumme,
+    IIf(daten.Kostengruppe = "01", Nz(daten.PB01_24Auftragssumme, 0), 0) AS KG01_PB01_24Auftragssumme,
+    IIf(daten.Kostengruppe = "02", Nz(daten.PB01_24Auftragssumme, 0), 0) AS KG02_PB01_24Auftragssumme,
+    IIf(daten.Kostengruppe = "03", Nz(daten.PB01_24Auftragssumme, 0), 0) AS KG03_PB01_24Auftragssumme,
+    IIf(daten.Kostengruppe = "04", Nz(daten.PB01_24Auftragssumme, 0), 0) AS KG04_PB01_24Auftragssumme,
+    IIf(daten.Kostengruppe = "05", Nz(daten.PB01_24Auftragssumme, 0), 0) AS KG05_PB01_24Auftragssumme,
+    IIf(daten.Kostengruppe = "06", Nz(daten.PB01_24Auftragssumme, 0), 0) AS KG06_PB01_24Auftragssumme,
+    IIf(daten.Kostengruppe = "07", Nz(daten.PB01_24Auftragssumme, 0), 0) AS KG07_PB01_24Auftragssumme,
+    IIf(daten.Kostengruppe = "08", Nz(daten.PB01_24Auftragssumme, 0), 0) AS KG08_PB01_24Auftragssumme,
+    IIf(daten.Kostengruppe = "01", Nz(daten.PB01_24AnweisungZahlungSumme, 0), 0) AS KG01_PB01_24AnweisungZahlungSumme,
+    IIf(daten.Kostengruppe = "02", Nz(daten.PB01_24AnweisungZahlungSumme, 0), 0) AS KG02_PB01_24AnweisungZahlungSumme,
+    IIf(daten.Kostengruppe = "03", Nz(daten.PB01_24AnweisungZahlungSumme, 0), 0) AS KG03_PB01_24AnweisungZahlungSumme,
+    IIf(daten.Kostengruppe = "04", Nz(daten.PB01_24AnweisungZahlungSumme, 0), 0) AS KG04_PB01_24AnweisungZahlungSumme,
+    IIf(daten.Kostengruppe = "05", Nz(daten.PB01_24AnweisungZahlungSumme, 0), 0) AS KG05_PB01_24AnweisungZahlungSumme,
+    IIf(daten.Kostengruppe = "06", Nz(daten.PB01_24AnweisungZahlungSumme, 0), 0) AS KG06_PB01_24AnweisungZahlungSumme,
+    IIf(daten.Kostengruppe = "07", Nz(daten.PB01_24AnweisungZahlungSumme, 0), 0) AS KG07_PB01_24AnweisungZahlungSumme,
+    IIf(daten.Kostengruppe = "08", Nz(daten.PB01_24AnweisungZahlungSumme, 0), 0) AS KG08_PB01_24AnweisungZahlungSumme
+FROM
+    (
+        SELECT
+            val.Programmname,
+            val.Region,
+            val.[Typ+Standortname],
+            val.Entscheidungsart,
+            val.Gewerkecode,
+            val.BetroffenePartei,
+            val.[Leistung-Projekt],
+            val.PB01_24Auftragssumme,
+            val.PB01_24AnweisungZahlungSumme,
+            (SELECT First(ZuweisungBudget) FROM [02_VV+Auftrag+Rechnungen] AS vv 
+             WHERE vv.[Typ+Standortname] = val.[Typ+Standortname] 
+             AND vv.Gewerkecode = val.Gewerkecode 
+             AND vv.Entscheidungsart = val.Entscheidungsart) AS ZuweisungBudget,
+            IIf(elak.Gewerkecode IS NULL, "##NOMATCH##", elak.Kostengruppe) AS Kostengruppe
+        FROM
+            [QB - Valorisierung VV + Aufträge + Rechnungen + Anweisungen] AS val
+            LEFT JOIN [00_ELAK Codes] AS elak 
+                ON IIf(InStr(val.Gewerkecode, ".") > 0, 
+                       Left(val.Gewerkecode, InStr(val.Gewerkecode, ".") - 1), 
+                       val.Gewerkecode) = elak.Gewerkecode
+    ) AS daten;

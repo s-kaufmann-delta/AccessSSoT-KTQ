@@ -1,0 +1,12 @@
+-- Standortbezogen Maßnahmen: PP-BD6, Projektrisiko, Massnahme_PPBD6_Projektrisiko
+-- Nur 01_Maßnahmenliste, pro TypStandortname summiert (jeder Standort einmal)
+
+SELECT 
+    Trim(p.[TypStandortname]) AS [TypStandortname],
+    Sum(Val(Nz(p.[Maßnahme_PP-BD6],""))) AS [Maßnahme_PP-BD6],
+    Sum(Nz(p.Projektrisiko,0)) AS StandortRisiko,
+    Sum(Nz(p.Massnahme_PPBD6_Projektrisiko,0)) AS Massnahme_PPBD6_StandortRisiko
+FROM [01_Maßnahmenliste] AS p
+WHERE p.[TypStandortname] IS NOT NULL AND Trim(p.[TypStandortname]) <> ""
+GROUP BY Trim(p.[TypStandortname])
+ORDER BY Trim(p.[TypStandortname]);

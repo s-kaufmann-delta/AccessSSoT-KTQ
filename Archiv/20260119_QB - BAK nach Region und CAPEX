@@ -1,0 +1,54 @@
+SELECT 
+    standorte.Programmname,
+    standorte.Region,
+    standorte.[Typ+Standortname],
+    Format(Nz(massnahmen.[Maßnahme_PP-BD6],0),"Currency") AS [Maßnahme_PP-BD6],
+    massnahmen.[Maßnahme_Priorisierung_PS+BD6],
+    massnahmen.[Maßnahme_CAPEX_PreCheck_BD6],
+    massnahmen.[Maßnahme_Gewerk],
+    massnahmen.[Maßnahme_Themengruppe],
+    massnahmen.[Maßnahme_Maßnahme],
+    massnahmen.Projektrisiko,
+    Format(Nz(massnahmen.Massnahme_PPBD6_Projektrisiko,0),"Currency") AS Massnahme_PPBD6_Projektrisiko,
+    Format(IIf(massnahmen.[Maßnahme_CAPEX_PreCheck_BD6]="0", Nz(massnahmen.Massnahme_PPBD6_Projektrisiko,0), 0),"Currency") AS Baukosten_CAPEX1,
+    Format(IIf(massnahmen.[Maßnahme_CAPEX_PreCheck_BD6]="1-2", Nz(massnahmen.Massnahme_PPBD6_Projektrisiko,0), 0),"Currency") AS Baukosten_CAPEX2,
+    Format(IIf(massnahmen.[Maßnahme_CAPEX_PreCheck_BD6]="3-4", Nz(massnahmen.Massnahme_PPBD6_Projektrisiko,0), 0),"Currency") AS Baukosten_CAPEX3,
+    Format(IIf(massnahmen.[Maßnahme_CAPEX_PreCheck_BD6]=">5", Nz(massnahmen.Massnahme_PPBD6_Projektrisiko,0), 0),"Currency") AS Baukosten_CAPEX4,
+    Format(IIf(massnahmen.[Maßnahme_CAPEX_PreCheck_BD6]="-", Nz(massnahmen.Massnahme_PPBD6_Projektrisiko,0), 0),"Currency") AS Baukosten_CAPEXnd
+FROM 
+    (
+        SELECT DISTINCT 
+            Trim(s.[Typ+Standortname]) AS [Typ+Standortname],
+            s.Programmname,
+            s.Region
+        FROM 00_Standortbezeichnung AS s
+        WHERE s.[Typ+Standortname] IS NOT NULL 
+            AND Trim(s.[Typ+Standortname]) <> ""
+            AND InStr(Trim(s.[Typ+Standortname]), "Übergeordnet") = 0
+            AND (s.Programmname IS NULL OR Trim(s.Programmname) <> "Übergeordnete Positionen")
+            AND (s.Region IS NULL OR Trim(s.Region) <> "Übergeordnete Positionen")
+    ) AS standorte
+LEFT JOIN
+    (
+        SELECT 
+            Trim(p.[Typ+Standortname]) AS [Typ+Standortname],
+            p.[Maßnahme_PP-BD6],
+            p.[Maßnahme_Priorisierung_PS+BD6],
+            p.[Maßnahme_CAPEX_PreCheck_BD6],
+            p.[Maßnahme_Gewerk],
+            p.[Maßnahme_Themengruppe],
+            p.[Maßnahme_Maßnahme],
+            p.Projektrisiko,
+            p.Massnahme_PPBD6_Projektrisiko
+        FROM 01_Maßnahmenliste AS p
+        WHERE p.[Typ+Standortname] IS NOT NULL 
+            AND Trim(p.[Typ+Standortname]) <> ""
+            AND InStr(Trim(p.[Typ+Standortname]), "Übergeordnet") = 0
+            AND p.[Maßnahme_Priorisierung_PS+BD6] IN ("J", "J-P", "SM", "E")
+    ) AS massnahmen
+    ON standorte.[Typ+Standortname] = massnahmen.[Typ+Standortname]
+ORDER BY 
+    standorte.Programmname,
+    standorte.Region,
+    standorte.[Typ+Standortname];
+

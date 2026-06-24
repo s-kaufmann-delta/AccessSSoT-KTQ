@@ -1,0 +1,70 @@
+/*
+Bericht: Alle Standorte aus 00_Standortbezeichnung mit Leistung-Projekt Positionen und Summen aus Nebenkostenermittlung Standortbezogen
+- Basis: Alle Standorte aus Tabelle "00_Standortbezeichnung" (ca. 50 Standorte)
+- Zeigt alle einzelnen "Leistung-Projekt" pro "Typ+Standortname" aus Tabelle "02_VV+Auftrag+Rechnungen"
+- Summiert PMHonorar, Planungskosten, OEBA_Betrag und Gutachten pro "Typ+Standortname" aus Tabelle "Nebenkostenermittlung Standortbezogen"
+- Jeder Standort erscheint mindestens einmal im Ergebnis
+*/
+
+SELECT DISTINCT
+    standorte.Region,
+    standorte.Programmname,
+    standorte.[Typ+Standortname],
+    leistungen.[Leistung-Projekt],
+    leistungen.prognAuftragssumme,
+    leistungen.beauftragtAuftragssumme,
+    leistungen.geprueftRechnungSumme,
+    kosten.Summe_PMHonorar,
+    kosten.Summe_Planungskosten,
+    kosten.Summe_OEBA_Betrag,
+    kosten.Summe_Gutachten
+FROM 
+    (((
+        SELECT 
+            [00_Standortbezeichnung].[Typ+Standortname],
+            MAX([00_Standortbezeichnung].Region) AS Region,
+            MAX([00_Standortbezeichnung].Programmname) AS Programmname
+        FROM 
+            [00_Standortbezeichnung]
+        GROUP BY 
+            [00_Standortbezeichnung].[Typ+Standortname]
+    ) AS standorte
+    LEFT JOIN 
+    (
+        SELECT 
+            [02_VV+Auftrag+Rechnungen].[Typ+Standortname],
+            [02_VV+Auftrag+Rechnungen].[Leistung-Projekt],
+            Format(SUM(Nz([02_VV+Auftrag+Rechnungen].prognAuftragssumme, 0)), "Currency") AS prognAuftragssumme,
+            Format(SUM(Nz([02_VV+Auftrag+Rechnungen].beauftragtAuftragssumme, 0)), "Currency") AS beauftragtAuftragssumme,
+            Format(SUM(Nz([02_VV+Auftrag+Rechnungen].geprueftRechnungSumme, 0)), "Currency") AS geprueftRechnungSumme
+        FROM 
+            [02_VV+Auftrag+Rechnungen]
+        WHERE 
+            [02_VV+Auftrag+Rechnungen].[Leistung-Projekt] IS NOT NULL
+            AND [02_VV+Auftrag+Rechnungen].[Leistung-Projekt] <> ""
+        GROUP BY 
+            [02_VV+Auftrag+Rechnungen].[Typ+Standortname],
+            [02_VV+Auftrag+Rechnungen].[Leistung-Projekt]
+    ) AS leistungen
+    ON standorte.[Typ+Standortname] = leistungen.[Typ+Standortname])
+    LEFT JOIN 
+    (
+        SELECT 
+            [Nebenkostenermittlung Standortbezogen].[Typ+Standortname],
+            Format(SUM(Nz([Nebenkostenermittlung Standortbezogen].PMHonorar, 0)), "Currency") AS Summe_PMHonorar,
+            Format(SUM(Nz([Nebenkostenermittlung Standortbezogen].Planungskosten, 0)), "Currency") AS Summe_Planungskosten,
+            Format(SUM(Nz([Nebenkostenermittlung Standortbezogen].OEBA_Betrag, 0)), "Currency") AS Summe_OEBA_Betrag,
+            Format(SUM(Nz([Nebenkostenermittlung Standortbezogen].Gutachten, 0)), "Currency") AS Summe_Gutachten
+        FROM 
+            [Nebenkostenermittlung Standortbezogen]
+        GROUP BY 
+            [Nebenkostenermittlung Standortbezogen].[Typ+Standortname]
+    ) AS kosten
+    ON standorte.[Typ+Standortname] = kosten.[Typ+Standortname])
+ORDER BY 
+    standorte.Region,
+    standorte.Programmname,
+    standorte.[Typ+Standortname],
+    leistungen.[Leistung-Projekt];
+
+

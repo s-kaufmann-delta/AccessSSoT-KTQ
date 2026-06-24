@@ -1,0 +1,6 @@
+.cursor/
+*.laccdb
+*.tmp
+~$*
+desktop.ini
+Thumbs.db

@@ -1,0 +1,32 @@
+SELECT
+    [02_VV+Auftrag+Rechnungen].[Typ+Standortname],
+    [02_VV+Auftrag+Rechnungen].[Leistung-Projekt],
+    [02_VV+Auftrag+Rechnungen].BetroffenePartei,
+    [02_VV+Auftrag+Rechnungen].BetroffeneParteiAdresse,
+    [02_VV+Auftrag+Rechnungen].GeprueftAngebotssumme,
+    [02_VV+Auftrag+Rechnungen].GeprueftAngebotssummeam,
+    [02_VV+Auftrag+Rechnungen].NachlassnachGeprueftAngebot,
+    [02_VV+Auftrag+Rechnungen].GeprueftAngebotEmpfehlung,
+    [02_VV+Auftrag+Rechnungen].Gewerkecode,
+    [00_ELAK Codes].Gewerkename,
+    [02_VV+Auftrag+Rechnungen].Vergabeverfahren,
+    [02_VV+Auftrag+Rechnungen].KBAngebot,
+    [00_Standortbezeichnung].[Aktenzahl+Standortnummer_BD6],
+    (Nz([00_Standortbezeichnung].[Aktenzahl+Standortnummer_BD6], '') & '/' & Nz([02_VV+Auftrag+Rechnungen].ChronologieBD6, '')) AS Aktenzahl_Chronologie,
+    IIF([02_VV+Auftrag+Rechnungen].GeprueftAngebotGrund = 0 OR [02_VV+Auftrag+Rechnungen].GeprueftAngebotGrund = '-', NULL, [02_VV+Auftrag+Rechnungen].GeprueftAngebotGrund) AS GeprueftAngebotGrund,
+    IIF([02_VV+Auftrag+Rechnungen].GeprueftAngebotHoehe = 0 OR [02_VV+Auftrag+Rechnungen].GeprueftAngebotHoehe = '-', NULL, [02_VV+Auftrag+Rechnungen].GeprueftAngebotHoehe) AS GeprueftAngebotHoehe,
+    IIF([02_VV+Auftrag+Rechnungen].GeprueftAngebotBedeckung = 0 OR [02_VV+Auftrag+Rechnungen].GeprueftAngebotBedeckung = '-', NULL, [02_VV+Auftrag+Rechnungen].GeprueftAngebotBedeckung) AS GeprueftAngebotBedeckung,
+    [00_Baukostenindex].BKI_2020 AS KBBKI,
+    IIF(Nz([00_Baukostenindex].BKI_2020, 0) = 0 OR Nz([02_VV+Auftrag+Rechnungen].GeprueftAngebotssumme, 0) = 0, NULL, CCur(Round(Nz([02_VV+Auftrag+Rechnungen].GeprueftAngebotssumme, 0) * (125.2 / Nz([00_Baukostenindex].BKI_2020, 1)), 2))) AS RueckvalorisiertAngebotssumme
+FROM
+    ((([02_VV+Auftrag+Rechnungen]
+    LEFT JOIN [00_Standortbezeichnung] ON 
+        [02_VV+Auftrag+Rechnungen].[Typ+Standortname] = [00_Standortbezeichnung].[Typ+Standortname])
+    LEFT JOIN [00_ELAK Codes] ON 
+        IIF(INSTR([02_VV+Auftrag+Rechnungen].Gewerkecode, '.') > 0, 
+            LEFT([02_VV+Auftrag+Rechnungen].Gewerkecode, INSTR([02_VV+Auftrag+Rechnungen].Gewerkecode, '.') - 1), 
+            [02_VV+Auftrag+Rechnungen].Gewerkecode) = [00_ELAK Codes].Gewerkecode)
+    LEFT JOIN [00_Baukostenindex] ON 
+        [02_VV+Auftrag+Rechnungen].KBAngebot = [00_Baukostenindex].Datum)
+WHERE
+    [02_VV+Auftrag+Rechnungen].Entscheidungsart IN ('VV', 'TR');

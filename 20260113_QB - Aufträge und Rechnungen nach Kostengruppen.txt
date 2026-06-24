@@ -1,0 +1,3 @@
+SELECT [00_Standortbezeichnung].Programmname, [00_Standortbezeichnung].Region, [02_VV+Auftrag+Rechnungen].[Typ+Standortname], [02_VV+Auftrag+Rechnungen].GeprueftAuftragssumme, [02_VV+Auftrag+Rechnungen].BeauftragtAuftragssumme, [02_VV+Auftrag+Rechnungen].GeprueftRechnungSumme, [02_VV+Auftrag+Rechnungen].[Leistung-Projekt], [02_VV+Auftrag+Rechnungen].BetroffenePartei, [02_VV+Auftrag+Rechnungen].Entscheidungsart
+FROM [02_VV+Auftrag+Rechnungen] LEFT JOIN 00_Standortbezeichnung ON [02_VV+Auftrag+Rechnungen].[Typ+Standortname] = [00_Standortbezeichnung].[Typ+Standortname]
+WHERE ((([02_VV+Auftrag+Rechnungen].Entscheidungsart)<>"EV"));
