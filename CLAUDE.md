@@ -1,12 +1,25 @@
 # AccessSSoT-KTQ
 
-> **TOP PRIORITÄT – WIP:** Die Abfrage `Kostenverfolgung_KG_NEU/QB_Kostenverfolgung_nach_KG.txt` ist **Work in Progress** und enthält bekannte Fehler. Nächste Arbeitssession startet hier. Details und Zielarchitektur → [Kostenverfolgung_KG_NEU/claude.md](Kostenverfolgung_KG_NEU/claude.md).
+> **TOP PRIORITÄT – WIP:** Die Abfrage `Abfragen/Kostenverfolgung_KG_NEU/QB_Kostenverfolgung_nach_KG.txt` ist **Work in Progress** und enthält bekannte Fehler. Nächste Arbeitssession startet hier. Details und Zielarchitektur → [Abfragen/Kostenverfolgung_KG_NEU/claude.md](Abfragen/Kostenverfolgung_KG_NEU/claude.md).
 
 ## Aufbau
 
 SQL-Abfragen und VBA-Steuerfelder für eine Microsoft Access-Datenbank (AccessSSoT-KTQ). Alle Dateien sind ohne Datumspräfix gespeichert – Versionshistorie liegt in Git.
 
-## Dateien Root
+```
+VBA/          VBA-Code (Formular-Steuerfelder, Module)
+Abfragen/     SQL-Abfragen und Berichte
+Makros/       Access-Makros (aktuell leer)
+Feldnamen_Übersicht.txt   Dokumentation aller Feldnamen
+```
+
+## VBA/
+
+| Datei | Inhalt |
+|---|---|
+| `Steuerfelder Form Eingabe ANG_VV_ATS_RG_RGDB_ANG` | VBA-Steuerfelder Eingabeformular |
+
+## Abfragen/
 
 | Datei | Inhalt |
 |---|---|
@@ -19,10 +32,8 @@ SQL-Abfragen und VBA-Steuerfelder für eine Microsoft Access-Datenbank (AccessSS
 | `QB - Budgets nach Region` | Budget-Auswertung nach Region |
 | `QB - Ueberblick Budget nach Regionen` | Übersichts-Budget nach Regionen |
 | `QB - Aufträge und Rechnungen nach Kostengruppen.txt` | Aufträge und Rechnungen je KG |
-| `Steuerfelder Form Eingabe ANG_VV_ATS_RG_RGDB_ANG` | VBA-Steuerfelder Eingabeformular |
 | `KG Einteilung bei valorisierte eingetragene Kosten` | KG-Einteilung für valorisierte Kosten |
 | `Kostenverfolgung_Standortbezogen` | Kostenverfolgung standortbezogen |
-| `Feldnamen_Übersicht.txt` | Übersicht aller Feldnamen in der Datenbank |
 | `Vergabevorschlag.txt` | Vergabevorschlag-Abfrage |
 | `Hinweisschreiben_BAK nach Region und CAPEX` | Hinweisschreiben BAK |
 | `Rechnungsdeckblatt SR` | Rechnungsdeckblatt SR |
@@ -31,9 +42,4 @@ SQL-Abfragen und VBA-Steuerfelder für eine Microsoft Access-Datenbank (AccessSS
 | `Standortbezogen Budgets und Reserven` | Budget + Reserven standortbezogen |
 | `Standortbezogen Maßnahmen_StandortRisiko` | Maßnahmen + StandortRisiko |
 | `Bericht Leistung-Projekt mit Nebenkosten SQL.txt` | Bericht Leistung-Projekt mit Nebenkosten |
-
-## Ordner
-
-| Ordner | Inhalt |
-|---|---|
-| `Kostenverfolgung_KG_NEU/` | **WIP** – neue Kostenverfolgungsabfrage nach KG (aktiv in Entwicklung) |
+| `Kostenverfolgung_KG_NEU/` | **WIP** – neue Kostenverfolgungsabfrage nach KG |
