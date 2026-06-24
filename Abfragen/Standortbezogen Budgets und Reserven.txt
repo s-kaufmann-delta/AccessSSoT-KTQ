@@ -1,0 +1,6 @@
+SELECT Max(b.ID) AS ID, First(b.Sortierungsnummer_Region) AS Sortierungsnummer_Region, Trim(b.[TypStandortname]) AS TypStandortname, Sum(Nz(b.GrobeBaukosten,0)) AS GrobeBaukosten, Sum(Nz(b.StandortRisiko,0)) AS StandortRisiko, Sum(Nz(b.StandortReserve,0)) AS StandortReserve, Sum(Nz(b.BudgetStandortbezogen,0)) AS BudgetStandortbezogen, Sum(Nz(b.StandortOEBAPlusHonorar,0)) AS StandortOEBAPlusHonorar, Sum(Nz(b.GutachtenHonorar,0)) AS GutachtenHonorar, Sum(Nz(b.BauKGHonorar,0)) AS BauKGHonorar, Sum(Nz(b.StandortSonderHonorar,0)) AS StandortSonderHonorar, Sum(Nz(b.StandortHonorare,0)) AS StandortHonorare, Sum(Nz(b.RechtHonorar,0)) AS RechtHonorar, Sum(Nz(b.PSHonorar,0)) AS PSHonorar, Sum(Nz(b.UebergeordneteLeistungenReserve,0)) AS UebergeordneteLeistungenReserve, Sum(Nz(b.BudgetUebergeordneteLeistungen,0)) AS BudgetUebergeordneteLeistungen, Sum(Nz(b.RegionaleProgrammReserve,0)) AS regionaleProgrammReserve, Sum(Nz(b.BudgetProgrammReserve,0)) AS BudgetProgrammReserve, Sum(Nz(b.BauherrenReserve,0)) AS BauherrenReserve
+FROM [01_Budgets und Reserven] AS b
+WHERE b.[TypStandortname] IS NOT NULL AND Trim(b.[TypStandortname]) <> ""
+GROUP BY Trim(b.[TypStandortname])
+ORDER BY Max(b.ID), First(b.Sortierungsnummer_Region), Trim(b.[TypStandortname]);
+

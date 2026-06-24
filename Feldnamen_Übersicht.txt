@@ -1,505 +1,658 @@
 ================================================================================
 FELDNAMEN-ÜBERSICHT FÜR ABFRAGEN UND TABELLEN
-Stand: Basierend auf aktuellen SQL-Abfragen
+Stand: 2026-06-24 – direkt aus Access extrahiert + ergänzt
 ================================================================================
 
-================================================================================
-TABELLE: 00_Standortbezeichnung
-================================================================================
-Programmname
-Region
-[TypStandortname]
-Sortierungsnummer_Region
-Zuständigkeit
-AktenzahlStandortnummer_BD6
+Spalten Tabellen:  Feldname | Typ | Länge | Beschreibung
+Spalten Abfragen:  Feldname | Typ | Beschreibung  (Typ aus Quelltabelle/Berechnung)
+
+Typ-Kürzel:
+  Text          = Textfeld (Länge = max. Zeichen)
+  Zahl (Long)   = Ganzzahl (Long Integer, 4 Byte)
+  Währung       = Währungsfeld (€, 2 Dezimalstellen fix, 8 Byte)
+  Datum         = Datum/Uhrzeit (8 Byte)
+  Zahl (Dez.)   = Dezimalzahl mit fixer Genauigkeit (20 Byte)
+  Zahl (Double) = Gleitkommazahl (7 Byte)
+  Zahl (%)      = Prozentwert (Typ 20, Dezimal)
+
+Hinweis: Felder in eckigen Klammern [...] benötigen in SQL Quoting (Sonderzeichen im Namen).
+Leerzeichen, Bindestriche oder + im Feldnamen → in SQL immer als [Feldname] schreiben.
+
 
 ================================================================================
 TABELLE: 00_Baukostenindex
 ================================================================================
-Datum
-BKI_2020
+| Feldname  | Typ        | Länge | Beschreibung                                   |
+|-----------|------------|-------|------------------------------------------------|
+| ID        | Zahl (Long)| -     | Automatisch vergebene Datensatz-ID             |
+| Datum     | Datum      | -     | Stichtag des Baukostenindex-Werts              |
+| BKI_2020  | Text       | 255   | BKI-Indexwert auf Basis 2020                   |
+| BKI_2015  | Text       | 255   | BKI-Indexwert auf Basis 2015                   |
+
 
 ================================================================================
 TABELLE: 00_ELAK Codes
 ================================================================================
-Gewerkecode
-Gewerkename
-Kostengruppe
+| Feldname            | Typ        | Länge | Beschreibung                         |
+|---------------------|------------|-------|--------------------------------------|
+| ID                  | Zahl (Long)| -     | Automatisch vergebene Datensatz-ID   |
+| Gewerkecode         | Text       | 255   | Kürzel des Gewerks laut ELAK-Liste   |
+| Gewerkename         | Text       | 255   | Vollständiger Name des Gewerks       |
+| Gewerkebeschreibung | Text       | 255   | Detailbeschreibung des Gewerks       |
+| [ON Gruppe]         | Text       | 255   | Obergruppe zur Ordnung (ELAK)        |
+| Kostengruppe        | Text       | 255   | Zugeordnete Kostengruppe lz. ÖNORM 1501-1 |
+
 
 ================================================================================
-TABELLE: 01_Maßnahmenliste
+TABELLE: 00_Standortbezeichnung
 ================================================================================
-[TypStandortname]
-[Maßnahme_PP-BD6]
-[Maßnahme_Priorisierung_PS+BD6]
-Maßnahme_CAPEX_PreCheck_BD6
-Maßnahme_Gewerk
-Maßnahme_Themengruppe
-Maßnahme_Maßnahme
-Maßnahme_Menge
-Maßnahme_Einheit
-Maßnahme_EHP
-Menge_Qualität
-[Maßnahme_Chronologisch]
-Projektrisiko
-Massnahme_PPBD6_Projektrisiko
+| Feldname                   | Typ        | Länge | Beschreibung                                       |
+|----------------------------|------------|-------|----------------------------------------------------|
+| ID                         | Zahl (Long)| -     | Automatisch vergebene Datensatz-ID                 |
+| Programmname               | Text       | 255   | Name des Förderprogramms (z.B. BSNOE_PS)           |
+| Region                     | Text       | 255   | Zugehörige Programmregion                          |
+| Typ                        | Text       | 255   | Gebäudetyp-Kürzel (z.B. PBZ, LPH)                 |
+| Standortname               | Text       | 255   | Name des Standorts ohne Typ-Präfix                 |
+| TypStandortname            | Text       | 255   | Eindeutiger Standortname (Typ + Standortname), zentraler Join-Key |
+| Standortnummer_DELTA       | Text       | 255   | Interne DELTA-Standortnummer                       |
+| Zuständigkeit              | Text       | 255   | Zuständige Stelle (DELTA/VIVIT/...)                |
+| Sortierungsnummer_Region   | Text       | 255   | Sortierziffer für regionale Reihenfolge            |
+| Standortnummer_BD6         | Text       | 255   | Standortnummer aus dem BD6-System                  |
+| AktenzahlStandortnummer_BD6| Text       | 255   | Vollständige Aktenzahl inkl. Standortnummer (BD6)  |
+
+
+================================================================================
+TABELLE: 00_Standortdaten
+================================================================================
+| Feldname              | Typ        | Länge | Beschreibung                                        |
+|-----------------------|------------|-------|-----------------------------------------------------|
+| ID                    | Zahl (Long)| -     | Automatisch vergebene Datensatz-ID                  |
+| TypStandortname       | Text       | 255   | Join-Key zu 00_Standortbezeichnung                  |
+| m2NGF                 | Text       | 255   | Nettogrundfläche in m²                              |
+| m2BGF                 | Zahl (Long)| -     | Bruttogrundfläche in m²                             |
+| Gebäudetyp            | Text       | 255   | Gebäudetyp (Kontext noch nicht vollständig definiert)|
+| Anmerkung             | Text       | 255   | Freitext-Anmerkung zum Standort                     |
+| Standort_Adresse      | Text       | 255   | Adresse des Standorts                               |
+| KommunikationPreCheck | Datum      | -     | Datum der Übergabe/Upload PreCheck an AG am DP      |
+
 
 ================================================================================
 TABELLE: 01_Budgets und Reserven
 ================================================================================
-ID
-[TypStandortname]
-Sortierungsnummer_Region
-GrobeBaukosten
-StandortRisiko
-StandortReserve
-BudgetStandortbezogen
-StandortOEBAPlusHonorar
-GutachtenHonorar
-BauKGHonorar
-StandortSonderHonorar
-StandortHonorare
-RechtHonorar
-PSHonorar
-UebergeordneteLeistungenReserve
-UebergeordneteReserve
-BudgetUebergeordneteLeistungen
-BudgetProgrammReserve
-BauherrenReserve
+| Feldname                      | Typ      | Länge | Beschreibung                                                                 |
+|-------------------------------|----------|-------|------------------------------------------------------------------------------|
+| ID                            | Zahl (Long)| -   | Automatisch vergebene Datensatz-ID                                           |
+| TypStandortname               | Text     | 255   | Join-Key zu 00_Standortbezeichnung (zum Nachvollziehen)                      |
+| Sortierungsnummer_Region      | Text     | 255   | Sortierziffer für eindeutige Erkennung der Region                            |
+| GrobeBaukosten                | Währung  | -     | Grobe Baukosten zur Kontrolle (Stand 21.01.2026, nicht für Budgetberechnung) |
+| StandortRisiko                | Währung  | -     | 30 % der GrobeBaukosten – kommt nun maßnahmenspezifisch aus 01_Maßnahmenliste |
+| StandortOEBAPlusHonorar       | Währung  | -     | Honorar ÖBA+: Angebot ArgeMaurer standortbezogen aufgeteilt (Stand 21.01.2026) |
+| GutachtenHonorar              | Währung  | -     | Annahme Gutachten aus PreCheck (Stand 21.01.2026, nicht für Budgetberechnung)|
+| BauKGHonorar                  | Währung  | -     | Annahme BauKG 1 % der BAK (Stand 21.01.2026, nicht für Budgetberechnung)    |
+| StandortSonderHonorar         | Währung  | -     | Annahme 16 % der BAK (Stand 21.01.2026, nicht für Budgetberechnung)         |
+| StandortHonorare              | Währung  | -     | Summe: StandortOEBAPlusHonorar + GutachtenHonorar + BauKGHonorar + StandortSonderHonorar |
+| StandortReserve               | Währung  | -     | (StandortRisiko + GrobeBaukosten) × 26 % (Stand 21.01.2026, Kontrolle)      |
+| BudgetStandortbezogen         | Währung  | -     | StandortRisiko + GrobeBaukosten + StandortHonorare + StandortReserve        |
+| RechtHonorar                  | Währung  | -     | Aufträge/Angebote Casati, Bestandsvermessung, ÖBA+, BauKG (Stand 09.01.2026, nicht valorisiert PB01/24) |
+| PSHonorar                     | Währung  | -     | Auftrag DELTA PS (Stand 09.01.2026, nicht valorisiert PB01/24)              |
+| UebergeordneteLeistungenReserve| Währung | -     | 40 % der übergeordneten Leistungen (Stand 21.01.2026, Kontrolle)            |
+| BudgetUebergeordneteLeistungen| Währung  | -     | RechtHonorar + PSHonorar + UebergeordneteLeistungenReserve                  |
+| regionaleProgrammReserve      | Währung  | -     | Anteil der Programmreserve, der den Regionen spezifisch zugeteilt wird       |
+| BudgetProgrammReserve         | Währung  | -     | regionaleProgrammReserve + BauherrenReserve                                  |
+| BauherrenReserve              | Währung  | -     | Wird nicht angegriffen (Puffer ca. 418–347 Mio.)                            |
+
 
 ================================================================================
-TABELLE: 02_VV+Auftrag+Rechnungen
+TABELLE: 01_Maßnahmenliste
 ================================================================================
-ID
-[TypStandortname]
-[Leistung-Projekt]
-BetroffenePartei
-BetroffeneParteiAdresse
-GeprueftAngebotssumme
-GeprueftAngebotssummeam
-NachlassnachGeprueftAngebot
-GeprueftAngebotEmpfehlung
-GeprueftAngebotGrund
-GeprueftAngebotHoehe
-GeprueftAngebotBedeckung
-GeprueftAuftragssumme
-BeauftragtAuftragssumme
-Auftragssumme
-GeprueftRechnungSumme
-RechnungSumme
-AnweisungZahlungSumme
-KBfürVV
-KBAngebot
-Gewerkecode
-Vergabeverfahren
-Entscheidungsart
-ChronologieBD6
-Angebotssumme
-prognAuftragssumme
-beauftragtAuftragssumme
-ZuweisungBudget
-GeprueftAngebotssummeValorisiert
+| Feldname                        | Typ          | Länge | Beschreibung                                             |
+|---------------------------------|--------------|-------|----------------------------------------------------------|
+| ID                              | Zahl (Long)  | -     | Automatisch vergebene Datensatz-ID                       |
+| Zuständigkeit                   | Text         | 255   | Zuständige Stelle für diese Maßnahme                     |
+| [Maßnahme_Chronologisch]        | Zahl (Long)  | -     | Laufende Nummer der Maßnahme je Standort (chronologisch) |
+| TypStandortname                 | Text         | 255   | Join-Key zu 00_Standortbezeichnung (z.B. PBZ Pottendorf) |
+| Priorisierung_Anmerkung         | Text         | 255   | Freitext-Anmerkung zur Priorisierung                     |
+| [Maßnahme_Priorisierung_PS+BD6] | Text         | 255   | Priorisierung abgestimmt PS + BD6                        |
+| [Maßnahme_Priorisierung_BD6+GS3]| Text         | 255   | Priorisierung abgestimmt BD6 + GS3                       |
+| Maßnahme_CAPEX_PreCheck_BD6     | Text         | 255   | CAPEX-Zuordnung aus PreCheck-Phase (BD6)                 |
+| Maßnahme_CAPEX_GS3              | Text         | 255   | CAPEX-Zuordnung gemäß GS3                                |
+| Maßnahme_Gewerk                 | Text         | 255   | Betroffenes Gewerk der Maßnahme                          |
+| Maßnahme_Themengruppe           | Text         | 255   | Thematische Gruppe der Maßnahme                          |
+| Maßnahme_Maßnahme               | Text         | 255   | Beschreibung der konkreten Maßnahme                      |
+| Maßnahme_Menge                  | Text         | 255   | Mengenschätzung (Freitext, z.B. "ca. 50")                |
+| Maßnahme_Einheit                | Text         | 255   | Einheit der Menge (m², Stk, psch, ...)                   |
+| Maßnahme_EHP                    | Währung      | -     | Einheitshauptpreis der Maßnahme                          |
+| Menge_Qualität                  | Text         | 255   | Qualitative Einschätzung der Mengenangabe                |
+| [Maßnahme_PP-PS]                | Zahl (Double)| -     | Grobe Baukosten PB 01/24, Programmplanungsstand PS (keine Honorare) |
+| [Maßnahme_PP-BD6]               | Zahl (Double)| -     | Grobe Baukosten PB 01/24, Programmplanungsstand BD6 (keine Honorare) |
+| ProjektrisikoProzentsatz        | Zahl (%)     | -     | Angenommenes Projektrisiko in %: PreCheck 30 %, sonst 20 %, bei Angebot 10 % |
+| Projektrisiko                   | Zahl (Double)| -     | Absoluter Risikowert (nur Projektrisiko, ohne Baukosten)  |
+| Massnahme_PPBD6_Projektrisiko   | Zahl (Double)| -     | Maßnahme_PP-BD6 inklusive Projektrisiko                  |
+
+
+================================================================================
+TABELLE: 01_Vollschutz/Teilschutz
+================================================================================
+| Feldname                       | Typ        | Länge | Beschreibung                                      |
+|--------------------------------|------------|-------|---------------------------------------------------|
+| ID                             | Zahl (Long)| -     | Automatisch vergebene Datensatz-ID                |
+| TypStandortname                | Text       | 255   | Join-Key zu 00_Standortbezeichnung                |
+| Vorhandener Standard           | Text       | 255   | Aktuell vorhandener Brandschutzstandard           |
+| Gewünschter Standard           | Text       | 255   | Angestrebter Brandschutzstandard nach Maßnahme    |
+| Jahr                           | Text       | 255   | Geplantes Umsetzungsjahr                          |
+| [Anmerkung Teilschutz/Vollschutz]| Text     | 255   | Freitext-Anmerkung zu Voll-/Teilschutz-Entscheidung|
+
+
+================================================================================
+TABELLE: 02_ANG_VV_ATS  (früher: 02_VV+Auftrag+Rechnungen)
+================================================================================
+| Feldname                                  | Typ          | Länge | Beschreibung                                                                   |
+|-------------------------------------------|--------------|-------|--------------------------------------------------------------------------------|
+| ANGVVATS_ID                               | Zahl (Long)  | -     | Eindeutige ID pro Eintrag in Tabelle ANG_VV_ATS                                |
+| Entscheidungsart                          | Text         | 255   | Art der Vergabeentscheidung: VV, EV, TR, SR                                    |
+| TypStandortname                           | Text         | 255   | Standort (ergibt sich über Kombinationsfeld im Eingabeformular, keine direkte Referenz) |
+| AktenzahlStandortnummer_BD6              | Text         | 255   | Referenz auf 00_Standortbezeichnung (Aktenzahl)                                |
+| ChronologieBD6                            | Text         | 255   | Laufende Nummer der Vergaben pro Standort und Jahr                             |
+| GewerkecodeELAK                           | Text         | 255   | Gewerkecode aus der ELAK-Liste (Roheingabe)                                    |
+| GewerkecodeChronologie                    | Text         | 255   | Laufende Nummer der Vergaben pro Gewerkecode                                   |
+| Gewerkecode                               | Text         | 243   | Zusammengesetzt: GewerkecodeELAK + GewerkecodeChronologie                      |
+| Aktenzahl_Chronologie                     | Text         | 243   | Zusammengesetzt: AktenzahlStandortnummer_BD6 + ChronologieBD6                  |
+| [Leistung-Projekt]                        | Text         | 255   | Bezeichnung der Leistung mit Hinweis auf das Gewerk                            |
+| BetroffenePartei                          | Text         | 255   | Firma/Auftragnehmer                                                            |
+| BetroffeneParteiAdresse                   | Text         | 255   | PLZ Ort, Straße des Auftragnehmers                                             |
+| BeauftragtVon                             | Text         | 255   | Auftraggeber: DELTA oder VIVIT (je nach Standort)                              |
+| Vergabeverfahren                          | Text         | 255   | Entscheidung des gewählten Vergabeverfahrens                                   |
+| ZuweisungBudget                           | Text         | 255   | Welches Budget wird voraussichtlich belastet?                                  |
+| GrobKostenVerweisKommentar                | Text         | 255   | Kommentar für Nachvollziehbarkeit der Grobkostenannahme                        |
+| PB01_24GrobkostenPreCheck                 | Währung      | -     | Angenommene PreCheck-Grobkosten in Preisbasis 01/2024                          |
+| Angebotssumme                             | Währung      | -     | Angebotssumme eingelangt vom Auftragnehmer                                     |
+| GeprueftAngebotssumme                     | Währung      | -     | Angebotssumme geprüft durch die PS                                             |
+| GeprueftAngebotssummeam                   | Datum        | -     | Datum der Angebotsprüfung durch PS                                             |
+| PB01_24GeprueftAngebotssummeDifferenzPreCheck| Währung   | -     | Valorisierte Differenz: geprüfte Angebotssumme vs. Grobkosten (+ = teurer)    |
+| GeprueftAngebotGrund                      | Text         | 255   | VV: Prüfkommentar „dem Grunde nach" durch PS                                  |
+| GeprueftAngebotHoehe                      | Text         | 255   | VV: Prüfkommentar „der Höhe nach" durch PS                                    |
+| GeprueftAngebotBedeckung                  | Text         | 255   | VV: Budgetbedeckung vorhanden? (Bestätigung)                                  |
+| GeprueftAngebotEmpfehlung                 | Text         | 255   | VV: Vergabeempfehlung durch PS                                                 |
+| GeprueftNeuesterZusatzauftragNummer       | Zahl (Long)  | -     | VV: Nummer des neuesten Zusatzauftrags zur Genehmigung (z.B. ZA4)             |
+| GeprueftNeuesterZusatzauftragHoehe        | Währung      | -     | VV: Betrag des neuesten Zusatzauftrags zur Genehmigung                        |
+| GenehmigtZusatzauftragNummer              | Text         | 255   | Auftrag/VV: Nur bereits genehmigte Zusatzaufträge (z.B. ZA1–ZA4)             |
+| GenehmigtZusatzauftragHoehe               | Währung      | -     | Auftrag/VV: Kumulierte Höhe der genehmigten Zusatzaufträge                    |
+| GenehmigtZusatzauftragam                  | Datum        | -     | Auftrag: Datum des zuletzt genehmigten Zusatzauftrags                         |
+| NachlassnachGeprueftAngebot               | Zahl (%)     | -     | VV: Prozentueller Nachlass wegen Mängeln                                      |
+| KBfürVV                                   | Datum        | -     | VV: Datum der letzten stabilen Kostenbasis für Indexierung                    |
+| KBAngebot                                 | Datum        | -     | VV: Kostenbasis des Angebots (wenn keine PB explizit, dann Angebotsdatum)     |
+| VVVersandtanAGam                          | Datum        | -     | VV: Datum, an dem VV an AG versandt wurde (durch PS)                          |
+| AblageDPgeprueftVV                        | Text         | 255   | VV: Ablage des geprüften Angebots am Datenpool (ja/nein)                      |
+| AuftragvonAGam                            | Datum        | -     | Auftrag: Datum des Auftragsschreibens vom AG                                  |
+| HauptAuftragssumme                        | Währung      | -     | Auftrag: Auftragssumme Hauptauftrag (ohne Zusatzaufträge)                     |
+| Genehmigungszahl                          | Text         | 255   | Auftrag: Eindeutige Genehmigungszahl (z.B. von GS3, steht am Auftragsschreiben) |
+| AblageDPAuftrag                           | Text         | 255   | Auftrag: Ablage am Datenpool (ja/nein)                                        |
+
 
 ================================================================================
 TABELLE: 03_RG_RGDB_ANW
 ================================================================================
-RGRGDBANW_ID
-Genehmigungszahl
-UeberschreibungTypStandortname
-RechnungsEingangbeiPruefer
-RechnungChronologie
-RechnungTyp
-Rechnungsnummer
-RechnungLeistungszeitraum
-Rechnungsdatum
-RechnungSumme
-RechnungSummeUstProzent
-RechnungSummeSkontoProzent
-RechnungSummeSkontoDatumbis
-RechnungSummeinklUst
-AblageDPRechnung
-GeprueftRechnungam
-GeprueftRechnungKorrektur
-GeprueftRechnungPreisgleitung
-GeprueftRechnungZwischensummeNetto
-GeprueftRechnungSummeNachlassProzent
-GeprueftRechnungSummeNetto
-GeprueftRechnungSummeAbzugBauschadenProzent
-GeprueftRechnungSummeAbzugReinigungProzent
-GeprueftRechnungSummeBasis
-GeprueftRechnungSummeDeckungsruecklassProzent
-GeprueftRechnungSummeDeckungsruecklass
-GeprueftRechnungSummeSkontoBasis
-GeprueftRechnungSummeSkontoProzent
-GeprueftRechnungSummeSkonto
-GeprueftRechnungSummeEinbehalt
-GeprueftRechnungSummeEinbehaltGrund
-GeprueftRechnungSummexklUst
-GeprueftRechnungSummeinklUst
-GeprueftRechnungSummeHaftruecklassProzent
-GeprueftRechnungSummeHaftruecklass
-GeprueftRechnungHaftruecklassbisDatum
-GeprueftRechnungAbzugAkontierungen
-GeprueftRechnungAbzugzuordenbareBauschaeden
-GeprueftRechnungAnweisungSumme
-GeprueftRechnungKommentar
-GeprueftRechnungVersandtanAGam
-AblageDPgeprueftRechnung
-AnweisungZahlungam
-AnweisungZahlungSumme
-AnweisungZahlungSummeinklUst
-AnweisungZahlungKommentar
+| Feldname                                  | Typ        | Länge | Beschreibung                                                               |
+|-------------------------------------------|------------|-------|----------------------------------------------------------------------------|
+| RGRGDBANW_ID                              | Zahl (Long)| -     | Eindeutige ID pro Eintrag in Tabelle RG_RGDB_ANW                           |
+| Genehmigungszahl                          | Text       | 255   | Auftrag: Genehmigungszahl (z.B. von GS3, steht am Auftragsschreiben)       |
+| UeberschreibungTypStandortname            | Text       | 255   | Überschreibung, wenn Auftrag übergeordnet, aber Rechnung einem Standort zugeordnet werden soll |
+| RechnungsEingangbeiPruefer                | Datum      | -     | Datum des Rechnungseingangs beim Prüfer (PS)                               |
+| RechnungChronologie                       | Text       | 255   | Laufende Nummer der Teilrechnung (z.B. "3. Teilrechnung")                  |
+| RechnungTyp                               | Text       | 255   | Art der Rechnung: TR (Teilrechnung), SR (Schlussrechnung), WS (Wertsicherung) |
+| Rechnungsnummer                           | Text       | 255   | Nummer der externen Rechnung des AN                                        |
+| RechnungLeistungszeitraum                 | Text       | 255   | Leistungszeitraum der Rechnung (Format mm.yyyy – mm.yyyy)                  |
+| Rechnungsdatum                            | Datum      | -     | Rechnungsdatum der externen Rechnung                                       |
+| RechnungSumme                             | Währung    | -     | Rechnungssumme der externen Rechnung (netto)                               |
+| RechnungSummeUstProzent                   | Zahl (%)   | -     | Umsatzsteuersatz der Rechnung in % (+)                                     |
+| RechnungSummeSkontoProzent                | Zahl (%)   | -     | Skontosatz der Rechnung in % (−)                                           |
+| RechnungSummeSkontoDatumbis               | Datum      | -     | Bis-Datum für Skontogewährung                                              |
+| RechnungSummeinklUst                      | Zahl (%)   | -     | Rechnungssumme inkl. USt. (Kontrollfeld)                                   |
+| AblageDPRechnung                          | Text       | 255   | Ablage der Rechnung am Datenpool (ja/nein)                                 |
+| GeprueftRechnungam                        | Datum      | -     | Datum der Rechnungsprüfung durch PS                                        |
+| GeprueftRechnungKorrektur                 | Währung    | -     | Rechnungssumme nach Prüfung, vor sonstigen Abzügen                         |
+| GeprueftRechnungPreisgleitung             | Währung    | -     | Anteil der Indexierung (Preisgleitung), gesondert ausgewiesen              |
+| GeprueftRechnungZwischensummeNetto        | Zahl (%)   | -     | Zwischensumme: GeprueftRechnungKorrektur + GeprueftRechnungPreisgleitung   |
+| GeprueftRechnungSummeNachlassProzent      | Zahl (%)   | -     | Nachlass in % (−)                                                          |
+| GeprueftRechnungSummeNetto                | Zahl (%)   | -     | Zwischensumme − Nachlass                                                   |
+| GeprueftRechnungSummeAbzugBauschadenProzent| Zahl (%)  | -     | Abzug Bauschaden in % (−)                                                  |
+| GeprueftRechnungSummeAbzugReinigungProzent| Zahl (%)   | -     | Abzug Reinigung/Müllentsorgung in % (−)                                    |
+| GeprueftRechnungSummeBasis                | Zahl (%)   | -     | GeprueftRechnungSummeNetto − pauschale Abzüge                              |
+| GeprueftRechnungSummeDeckungsruecklassProzent| Zahl (%) | -     | Deckungsrücklass in % (−)                                                  |
+| GeprueftRechnungSummeDeckungsruecklass    | Zahl (%)   | -     | Deckungsrücklass als Abzugsbetrag                                          |
+| GeprueftRechnungSummeSkontoBasis          | Zahl (%)   | -     | Basis nach Abzug des Deckungsrücklasses                                    |
+| GeprueftRechnungSummeSkontoProzent        | Zahl (%)   | -     | Skontosatz (geprüft, wenn Skonto ausgeschöpft wird) in % (−)               |
+| GeprueftRechnungSummeSkonto               | Zahl (%)   | -     | Skonto als absoluter Betrag                                                |
+| GeprueftRechnungSummeEinbehalt            | Währung    | -     | Absoluter Einbehaltsbetrag (wenn vereinbart)                               |
+| GeprueftRechnungSummeEinbehaltGrund       | Text       | 255   | Schriftlicher Grund für den Einbehalt                                      |
+| GeprueftRechnungSummexklUst               | Zahl (%)   | -     | Geprüfte Rechnungssumme exkl. USt.                                         |
+| GeprueftRechnungSummeinklUst              | Zahl (%)   | -     | Geprüfte Rechnungssumme inkl. USt.                                         |
+| GeprueftRechnungSummeHaftruecklassProzent | Zahl (%)   | -     | Haftrücklass in % (−)                                                      |
+| GeprueftRechnungSummeHaftruecklass        | Zahl (%)   | -     | Haftrücklass als Abzugsbetrag                                              |
+| GeprueftRechnungHaftruecklassbisDatum     | Datum      | -     | Haftrücklass einbehalten bis Datum                                         |
+| GeprueftRechnungAbzugAkontierungen        | Währung    | -     | Abzug Akontierungen (absoluter Betrag inkl. USt., als − angeben)           |
+| GeprueftRechnungAbzugzuordenbareBauschaeden| Währung   | -     | Abzug zuordenbare Bauschäden nach Auflistung (inkl. USt.)                  |
+| GeprueftRechnungAnweisungSumme            | Zahl (%)   | -     | Anweisbarer Betrag nach allen Abzügen                                      |
+| GeprueftRechnungKommentar                 | Text       | 255   | Kommentar zur Rechnungsprüfung                                             |
+| GeprueftRechnungVersandtanAGam            | Datum      | -     | Datum des Versands des Rechnungsdeckblatts an AG                           |
+| AblageDPgeprueftRechnung                  | Text       | 255   | Ablage der geprüften Rechnung am Datenpool (ja/nein)                       |
+| AnweisungZahlungam                        | Datum      | -     | Datum der Zahlungsanweisung durch AG                                       |
+| AnweisungZahlungSumme                     | Währung    | -     | Angewiesener Betrag durch AG (exkl. USt.)                                  |
+| AnweisungZahlungSummeinklUst              | Zahl (%)   | -     | Angewiesener Betrag durch AG (inkl. USt.)                                  |
+| AnweisungZahlungKommentar                 | Text       | 255   | Kommentar des AG zur Zahlungsanweisung                                     |
+
 
 ================================================================================
 ABFRAGE: QB - Valorisierung VV + Aufträge + Rechnungen + Anweisungen
 ================================================================================
-Programmname
-Region
-[TypStandortname]
-GeprueftAngebotssumme
-Auftragssumme
-GeprueftRechnungSumme
-AnweisungZahlungSumme
-KBfürVV
-KBAngebot
-KBfürVVIndex
-KBAngebotIndex
-Gewerkecode
-PB01_24GeprueftAngebotssumme
-PB01_24Auftragssumme
-PB01_24GeprueftRechnungSumme
-PB01_24AnweisungZahlungSumme
-[Leistung-Projekt]
-BetroffenePartei
-Entscheidungsart
+Quelle: 02_ANG_VV_ATS LEFT JOIN 03_RG_RGDB_ANW, mit BKI-Valorisierung auf PB 01/2024
+* Typ aus Quelltabelle oder Berechnung abgeleitet
+
+| Feldname                       | Typ     | Beschreibung                                                              |
+|--------------------------------|---------|---------------------------------------------------------------------------|
+| Programmname                   | Text    | Aus 00_Standortbezeichnung                                                |
+| Region                         | Text    | Aus 00_Standortbezeichnung                                                |
+| [TypStandortname]              | Text    | Eindeutiger Standortname (Join-Key)                                       |
+| GeprueftAngebotssumme          | Währung | Geprüfte Angebotssumme (aus 02_ANG_VV_ATS)                               |
+| Auftragssumme                  | Währung | Beauftragte Auftragssumme                                                 |
+| GeprueftRechnungSumme          | Währung | Geprüfte Rechnungssumme (aus 03_RG_RGDB_ANW)                             |
+| AnweisungZahlungSumme          | Währung | Angewiesener Zahlungsbetrag (aus 03_RG_RGDB_ANW)                         |
+| KBfürVV                        | Datum   | Datum Kostenbasis für Valorisierung VV                                    |
+| KBAngebot                      | Datum   | Datum Kostenbasis des Angebots                                            |
+| KBfürVVIndex                   | Text    | Berechneter BKI-Indexwert zum Datum KBfürVV                              |
+| KBAngebotIndex                 | Text    | Berechneter BKI-Indexwert zum Datum KBAngebot                            |
+| Gewerkecode                    | Text    | Zusammengesetzter Gewerkecode                                             |
+| PB01_24GeprueftAngebotssumme   | Währung | Valorisierte Angebotssumme auf Preisbasis 01/2024 (× 125,2 / KBfürVVIndex)|
+| PB01_24Auftragssumme           | Währung | Valorisierte Auftragssumme auf Preisbasis 01/2024                        |
+| PB01_24GeprueftRechnungSumme   | Währung | Valorisierte geprüfte Rechnungssumme auf Preisbasis 01/2024              |
+| PB01_24AnweisungZahlungSumme   | Währung | Valorisierte Anweisungszahlungssumme auf Preisbasis 01/2024              |
+| [Leistung-Projekt]             | Text    | Leistungsbezeichnung                                                      |
+| BetroffenePartei               | Text    | Auftragnehmer                                                             |
+| Entscheidungsart               | Text    | VV, EV, TR, SR                                                            |
+
 
 ================================================================================
 ABFRAGE: Kostenverfolgung_Standortbezogen
 ================================================================================
-Sortierungsnummer_Region
-Programmname
-Region
-[TypStandortname]
-[Maßnahme_PP-BD6]
-StandortbezogenPB01_24GeprueftAngebotssumme
-StandortbezogenPB01_24Auftragssumme
-StandortbezogenPB01_24AnweisungZahlungSumme
-StandortbezogenPB01_24GeprueftRechnung
-StandortRisiko
-PrognBAK
-StandortReserve
-BudgetStandortbezogen
-BauKGHonorar
-RechtHonorar
-GutachtenHonorar
-OEBAPlusHonorar
-PSHonorar
-StandortHonorare
-UebergeordneteLeistungenReserve
-UebergeordneteReserve
-BudgetUebergeordneteLeistungen
-UebergeordneteLeistungenPB01_24GeprueftAngebotssumme
-UebergeordneteLeistungenPB01_24Auftragssumme
-UebergeordneteLeistungenPB01_24AnweisungZahlungSumme
-UebergeordneteLeistungenPB01_24GeprueftRechnung
-RegionaleProgrammReserve
-BudgetProgrammReserve
-BauherrenReserve
+Quelle: Aggregation je TypStandortname aus Valorisierungsabfragen + 01_Budgets und Reserven
+
+| Feldname                                        | Typ     | Beschreibung                                                    |
+|-------------------------------------------------|---------|-----------------------------------------------------------------|
+| Sortierungsnummer_Region                        | Text    | Sortierziffer Region                                            |
+| Programmname                                    | Text    | Programmname                                                    |
+| Region                                          | Text    | Region                                                          |
+| [TypStandortname]                               | Text    | Eindeutiger Standortname                                        |
+| [Maßnahme_PP-BD6]                               | Währung | Grobe Baukosten PB 01/2024 (Maßnahme, BD6-Stand)               |
+| StandortbezogenPB01_24GeprueftAngebotssumme     | Währung | Summe valorisierter Angebotssummen je Standort                  |
+| StandortbezogenPB01_24Auftragssumme             | Währung | Summe valorisierter Auftragssummen je Standort                  |
+| StandortbezogenPB01_24AnweisungZahlungSumme     | Währung | Summe valorisierter Zahlungsanweisungen je Standort             |
+| StandortbezogenPB01_24GeprueftRechnung          | Währung | Summe valorisierter geprüfter Rechnungen je Standort            |
+| StandortRisiko                                  | Währung | Standortrisiko (aus 01_Budgets und Reserven)                    |
+| PrognBAK                                        | Währung | Prognostizierte Baukosten je Standort                           |
+| StandortReserve                                 | Währung | Standortreserve (aus 01_Budgets und Reserven)                   |
+| BudgetStandortbezogen                           | Währung | Budget standortbezogen gesamt                                   |
+| BauKGHonorar                                    | Währung | Honorar Baukostengruppe (aus 01_Budgets und Reserven)           |
+| RechtHonorar                                    | Währung | Rechts-/Vermessungshonorar (aus 01_Budgets und Reserven)        |
+| GutachtenHonorar                                | Währung | Gutachtenhonorar (aus 01_Budgets und Reserven)                  |
+| OEBAPlusHonorar                                 | Währung | ÖBA+ Honorar (Alias für StandortOEBAPlusHonorar)               |
+| PSHonorar                                       | Währung | PS-Honorar (aus 01_Budgets und Reserven)                        |
+| StandortHonorare                                | Währung | Summe aller Standorthonorare                                    |
+| UebergeordneteLeistungenReserve                 | Währung | Reserve übergeordnete Leistungen                                |
+| UebergeordneteReserve                           | Währung | Übergeordnete Reserve gesamt                                    |
+| BudgetUebergeordneteLeistungen                  | Währung | Budget übergeordnete Leistungen                                 |
+| UebergeordneteLeistungenPB01_24GeprueftAngebotssumme| Währung | Valorisierte Angebotssummen übergeordneter Leistungen        |
+| UebergeordneteLeistungenPB01_24Auftragssumme    | Währung | Valorisierte Auftragssummen übergeordneter Leistungen           |
+| UebergeordneteLeistungenPB01_24AnweisungZahlungSumme| Währung | Valorisierte Zahlungsanweisungen übergeordneter Leistungen   |
+| UebergeordneteLeistungenPB01_24GeprueftRechnung | Währung | Valorisierte geprüfte Rechnungen übergeordneter Leistungen      |
+| RegionaleProgrammReserve                        | Währung | Anteil Programmreserve für diese Region                         |
+| BudgetProgrammReserve                           | Währung | Budget Programmreserve gesamt                                   |
+| BauherrenReserve                                | Währung | Bauherrenreserve (nicht angreifbar)                             |
+
 
 ================================================================================
 ABFRAGE: QB - Kostenverfolgung nach KG
 ================================================================================
-Sortierungsnummer_Region
-Programmname
-Region
-[TypStandortname]
-[Maßnahme_PP-BD6]
-Projektrisiko
-Massnahme_PPBD6_Projektrisiko
-StandortRisiko
-PrognBAK
-StandortReserve
-BudgetStandortbezogen
-StandortHonorare
-RechtHonorar
-PSHonorar
-UebergeordneteLeistungenReserve
-BudgetUebergeordneteLeistungen
-UebergeordneteLeistungenPB01_24GeprueftAngebotssumme
-UebergeordneteLeistungenPB01_24Auftragssumme
-UebergeordneteLeistungenPB01_24AnweisungZahlungSumme
-UebergeordneteLeistungenPB01_24GeprueftRechnung
-RegionaleProgrammReserve
-BudgetProgrammReserve
-BauherrenReserve
-PB01_24GeprueftAngebotssumme
-PB01_24Auftragssumme
-PB01_24GeprueftRechnungSumme
-PB01_24AnweisungZahlungSumme
-AnzahlPB01_24Auftragssumme
-AnzahlPB01_24AnweisungZahlungSumme
-KG01_PB01_24GeprueftAngebotssumme
-KG02_PB01_24GeprueftAngebotssumme
-KG03_PB01_24GeprueftAngebotssumme
-KG04_PB01_24GeprueftAngebotssumme
-KG05_PB01_24GeprueftAngebotssumme
-KG06_PB01_24GeprueftAngebotssumme
-KG07_PB01_24GeprueftAngebotssumme
-KG08_PB01_24GeprueftAngebotssumme
-KG01_PB01_24Auftragssumme
-KG02_PB01_24Auftragssumme
-KG03_PB01_24Auftragssumme
-KG04_PB01_24Auftragssumme
-KG05_PB01_24Auftragssumme
-KG06_PB01_24Auftragssumme
-KG07_PB01_24Auftragssumme
-KG08_PB01_24Auftragssumme
-KG01_PB01_24GeprueftRechnungSumme
-KG02_PB01_24GeprueftRechnungSumme
-KG03_PB01_24GeprueftRechnungSumme
-KG04_PB01_24GeprueftRechnungSumme
-KG05_PB01_24GeprueftRechnungSumme
-KG06_PB01_24GeprueftRechnungSumme
-KG07_PB01_24GeprueftRechnungSumme
-KG08_PB01_24GeprueftRechnungSumme
-KG01_PB01_24AnweisungZahlungSumme
-KG02_PB01_24AnweisungZahlungSumme
-KG03_PB01_24AnweisungZahlungSumme
-KG04_PB01_24AnweisungZahlungSumme
-KG05_PB01_24AnweisungZahlungSumme
-KG06_PB01_24AnweisungZahlungSumme
-KG07_PB01_24AnweisungZahlungSumme
-KG08_PB01_24AnweisungZahlungSumme
+Quelle: Eine Zeile je TypStandortname, aggregiert aus Valorisierung ANG_VV_ATS + Valorisierung RG_RGDB_ANW + 01_Budgets und Reserven
+
+| Feldname                                  | Typ     | Beschreibung                                                       |
+|-------------------------------------------|---------|--------------------------------------------------------------------|
+| Sortierungsnummer_Region                  | Text    | Sortierziffer Region                                               |
+| Programmname                              | Text    | Programmname                                                       |
+| Region                                    | Text    | Region                                                             |
+| [TypStandortname]                         | Text    | Eindeutiger Standortname                                           |
+| [Maßnahme_PP-BD6]                         | Währung | Grobe Baukosten PB 01/2024 (BD6-Stand)                            |
+| Projektrisiko                             | Währung | Maßnahmenspezifisches Projektrisiko je Standort                   |
+| Massnahme_PPBD6_Projektrisiko             | Währung | Maßnahme inkl. Projektrisiko                                      |
+| StandortRisiko                            | Währung | Standortrisiko (aus 01_Budgets und Reserven)                      |
+| PrognBAK                                  | Währung | Prognostizierte Baukosten                                         |
+| StandortReserve                           | Währung | Standortreserve                                                   |
+| BudgetStandortbezogen                     | Währung | Budget standortbezogen gesamt                                     |
+| StandortHonorare                          | Währung | Summe aller Standorthonorare                                      |
+| RechtHonorar                              | Währung | Rechts-/Vermessungshonorar                                        |
+| PSHonorar                                 | Währung | PS-Honorar                                                        |
+| UebergeordneteLeistungenReserve           | Währung | Reserve übergeordnete Leistungen                                  |
+| BudgetUebergeordneteLeistungen            | Währung | Budget übergeordnete Leistungen                                   |
+| UebergeordneteLeistungenPB01_24GeprueftAngebotssumme | Währung | Valorisierte Angebotssummen übergeordneter Leistungen  |
+| UebergeordneteLeistungenPB01_24Auftragssumme         | Währung | Valorisierte Auftragssummen übergeordneter Leistungen  |
+| UebergeordneteLeistungenPB01_24AnweisungZahlungSumme | Währung | Valorisierte Zahlungsanweisungen übergeordneter Leistungen |
+| UebergeordneteLeistungenPB01_24GeprueftRechnung      | Währung | Valorisierte geprüfte Rechnungen übergeordneter Leistungen |
+| RegionaleProgrammReserve                  | Währung | Anteil Programmreserve für diese Region                           |
+| BudgetProgrammReserve                     | Währung | Budget Programmreserve gesamt                                     |
+| BauherrenReserve                          | Währung | Bauherrenreserve                                                  |
+| PB01_24GeprueftAngebotssumme              | Währung | Valorisierte Angebotssumme gesamt je Standort                     |
+| PB01_24Auftragssumme                      | Währung | Valorisierte Auftragssumme gesamt je Standort                     |
+| PB01_24GeprueftRechnungSumme              | Währung | Valorisierte geprüfte Rechnungssumme gesamt je Standort           |
+| PB01_24AnweisungZahlungSumme              | Währung | Valorisierte Zahlungsanweisung gesamt je Standort                 |
+| AnzahlPB01_24Auftragssumme                | Zahl    | Anzahl der KG-Zuordnungen für valorisierte Auftragssummen         |
+| AnzahlPB01_24AnweisungZahlungSumme        | Zahl    | Anzahl der KG-Zuordnungen für valorisierte Zahlungsanweisungen    |
+| KG01_PB01_24GeprueftAngebotssumme         | Währung | Valorisierte Angebotssumme Kostengruppe 01                        |
+| KG02_PB01_24GeprueftAngebotssumme         | Währung | Valorisierte Angebotssumme Kostengruppe 02                        |
+| KG03_PB01_24GeprueftAngebotssumme         | Währung | Valorisierte Angebotssumme Kostengruppe 03                        |
+| KG04_PB01_24GeprueftAngebotssumme         | Währung | Valorisierte Angebotssumme Kostengruppe 04                        |
+| KG05_PB01_24GeprueftAngebotssumme         | Währung | Valorisierte Angebotssumme Kostengruppe 05                        |
+| KG06_PB01_24GeprueftAngebotssumme         | Währung | Valorisierte Angebotssumme Kostengruppe 06                        |
+| KG07_PB01_24GeprueftAngebotssumme         | Währung | Valorisierte Angebotssumme Kostengruppe 07                        |
+| KG08_PB01_24GeprueftAngebotssumme         | Währung | Valorisierte Angebotssumme Kostengruppe 08                        |
+| KG01_PB01_24Auftragssumme                 | Währung | Valorisierte Auftragssumme Kostengruppe 01                        |
+| KG02_PB01_24Auftragssumme                 | Währung | Valorisierte Auftragssumme Kostengruppe 02                        |
+| KG03_PB01_24Auftragssumme                 | Währung | Valorisierte Auftragssumme Kostengruppe 03                        |
+| KG04_PB01_24Auftragssumme                 | Währung | Valorisierte Auftragssumme Kostengruppe 04                        |
+| KG05_PB01_24Auftragssumme                 | Währung | Valorisierte Auftragssumme Kostengruppe 05                        |
+| KG06_PB01_24Auftragssumme                 | Währung | Valorisierte Auftragssumme Kostengruppe 06                        |
+| KG07_PB01_24Auftragssumme                 | Währung | Valorisierte Auftragssumme Kostengruppe 07                        |
+| KG08_PB01_24Auftragssumme                 | Währung | Valorisierte Auftragssumme Kostengruppe 08                        |
+| KG01_PB01_24GeprueftRechnungSumme         | Währung | Valorisierte geprüfte Rechnungssumme Kostengruppe 01              |
+| KG02_PB01_24GeprueftRechnungSumme         | Währung | Valorisierte geprüfte Rechnungssumme Kostengruppe 02              |
+| KG03_PB01_24GeprueftRechnungSumme         | Währung | Valorisierte geprüfte Rechnungssumme Kostengruppe 03              |
+| KG04_PB01_24GeprueftRechnungSumme         | Währung | Valorisierte geprüfte Rechnungssumme Kostengruppe 04              |
+| KG05_PB01_24GeprueftRechnungSumme         | Währung | Valorisierte geprüfte Rechnungssumme Kostengruppe 05              |
+| KG06_PB01_24GeprueftRechnungSumme         | Währung | Valorisierte geprüfte Rechnungssumme Kostengruppe 06              |
+| KG07_PB01_24GeprueftRechnungSumme         | Währung | Valorisierte geprüfte Rechnungssumme Kostengruppe 07              |
+| KG08_PB01_24GeprueftRechnungSumme         | Währung | Valorisierte geprüfte Rechnungssumme Kostengruppe 08              |
+| KG01_PB01_24AnweisungZahlungSumme         | Währung | Valorisierte Zahlungsanweisung Kostengruppe 01                    |
+| KG02_PB01_24AnweisungZahlungSumme         | Währung | Valorisierte Zahlungsanweisung Kostengruppe 02                    |
+| KG03_PB01_24AnweisungZahlungSumme         | Währung | Valorisierte Zahlungsanweisung Kostengruppe 03                    |
+| KG04_PB01_24AnweisungZahlungSumme         | Währung | Valorisierte Zahlungsanweisung Kostengruppe 04                    |
+| KG05_PB01_24AnweisungZahlungSumme         | Währung | Valorisierte Zahlungsanweisung Kostengruppe 05                    |
+| KG06_PB01_24AnweisungZahlungSumme         | Währung | Valorisierte Zahlungsanweisung Kostengruppe 06                    |
+| KG07_PB01_24AnweisungZahlungSumme         | Währung | Valorisierte Zahlungsanweisung Kostengruppe 07                    |
+| KG08_PB01_24AnweisungZahlungSumme         | Währung | Valorisierte Zahlungsanweisung Kostengruppe 08                    |
+
 
 ================================================================================
 ABFRAGE: QB - BAK nach Kategorie
 ================================================================================
-Programmname
-Region
-[TypStandortname]
-prognBAK
-BAKKategorie1
-BAKKategorie2
-BAKKategorie3
-BAKKategorie4
-BAKKategorie5
-BAKKategorie6
-BAKKategorie1_Count
-BAKKategorie2_Count
-BAKKategorie3_Count
-BAKKategorie4_Count
-BAKKategorie5_Count
-BAKKategorie6_Count
+| Feldname           | Typ     | Beschreibung                                            |
+|--------------------|---------|---------------------------------------------------------|
+| Programmname       | Text    | Programmname                                            |
+| Region             | Text    | Region                                                  |
+| [TypStandortname]  | Text    | Eindeutiger Standortname                                |
+| prognBAK           | Währung | Prognostizierte Baukosten je Standort                   |
+| BAKKategorie1      | Währung | Baukosten CAPEX-Kategorie 1                             |
+| BAKKategorie2      | Währung | Baukosten CAPEX-Kategorie 2                             |
+| BAKKategorie3      | Währung | Baukosten CAPEX-Kategorie 3                             |
+| BAKKategorie4      | Währung | Baukosten CAPEX-Kategorie 4                             |
+| BAKKategorie5      | Währung | Baukosten CAPEX-Kategorie 5                             |
+| BAKKategorie6      | Währung | Baukosten CAPEX-Kategorie 6                             |
+| BAKKategorie1_Count| Zahl    | Anzahl Maßnahmen in CAPEX-Kategorie 1                   |
+| BAKKategorie2_Count| Zahl    | Anzahl Maßnahmen in CAPEX-Kategorie 2                   |
+| BAKKategorie3_Count| Zahl    | Anzahl Maßnahmen in CAPEX-Kategorie 3                   |
+| BAKKategorie4_Count| Zahl    | Anzahl Maßnahmen in CAPEX-Kategorie 4                   |
+| BAKKategorie5_Count| Zahl    | Anzahl Maßnahmen in CAPEX-Kategorie 5                   |
+| BAKKategorie6_Count| Zahl    | Anzahl Maßnahmen in CAPEX-Kategorie 6                   |
+
 
 ================================================================================
 ABFRAGE: QB - BAK nach Region und CAPEX
 ================================================================================
-Programmname
-Region
-[TypStandortname]
-[Maßnahme_PP-BD6]
-[Maßnahme_Priorisierung_PS+BD6]
-[Maßnahme_CAPEX_PreCheck_BD6]
-[Maßnahme_Gewerk]
-[Maßnahme_Themengruppe]
-[Maßnahme_Maßnahme]
-Projektrisiko
-Massnahme_PPBD6_Projektrisiko
-Baukosten_CAPEX1
-Baukosten_CAPEX2
-Baukosten_CAPEX3
-Baukosten_CAPEX4
-Baukosten_CAPEXnd
+| Feldname                        | Typ     | Beschreibung                                     |
+|---------------------------------|---------|--------------------------------------------------|
+| Programmname                    | Text    | Programmname                                     |
+| Region                          | Text    | Region                                           |
+| [TypStandortname]               | Text    | Eindeutiger Standortname                         |
+| [Maßnahme_PP-BD6]               | Währung | Grobe Baukosten PB 01/2024 (BD6)                 |
+| [Maßnahme_Priorisierung_PS+BD6] | Text    | Priorisierung PS + BD6                           |
+| Maßnahme_CAPEX_PreCheck_BD6     | Text    | CAPEX-Zuordnung aus PreCheck (BD6)               |
+| [Maßnahme_Gewerk]               | Text    | Gewerk der Maßnahme                              |
+| [Maßnahme_Themengruppe]         | Text    | Thematische Gruppe der Maßnahme                  |
+| [Maßnahme_Maßnahme]             | Text    | Maßnahmenbeschreibung                            |
+| Projektrisiko                   | Währung | Absolutes Projektrisiko der Maßnahme             |
+| Massnahme_PPBD6_Projektrisiko   | Währung | Maßnahme inkl. Projektrisiko                     |
+| Baukosten_CAPEX1                | Währung | Baukosten Maßnahmen CAPEX-Kategorie 1            |
+| Baukosten_CAPEX2                | Währung | Baukosten Maßnahmen CAPEX-Kategorie 2            |
+| Baukosten_CAPEX3                | Währung | Baukosten Maßnahmen CAPEX-Kategorie 3            |
+| Baukosten_CAPEX4                | Währung | Baukosten Maßnahmen CAPEX-Kategorie 4            |
+| Baukosten_CAPEXnd               | Währung | Baukosten Maßnahmen ohne definierte CAPEX-Kategorie |
+
 
 ================================================================================
 ABFRAGE: QB - Budgets nach Region
 ================================================================================
-ID
-Sortierungsnummer_Region
-GrobeBaukosten
-StandortRisiko
-StandortReserve
-BudgetStandortbezogen
-StandortOEBAPlusHonorar
-GutachtenHonorar
-BauKGHonorar
-StandortSonderHonorar
-StandortHonorare
-RechtHonorar
-OEBAPlusHonorar
-PSHonorar
-UebergeordneteLeistungenReserve
-BudgetUebergeordneteLeistungen
-regionaleProgrammReserve
-BudgetProgrammReserve
-BauherrenReserve
-Programmname
-Region
+Quelle: 01_Budgets und Reserven, aggregiert nach Region
+| Feldname                      | Typ     | Beschreibung                                           |
+|-------------------------------|---------|--------------------------------------------------------|
+| ID                            | Zahl    | Datensatz-ID                                           |
+| Sortierungsnummer_Region      | Text    | Sortierziffer Region                                   |
+| GrobeBaukosten                | Währung | Grobe Baukosten (Kontrolle)                            |
+| StandortRisiko                | Währung | Standortrisiko                                         |
+| StandortReserve               | Währung | Standortreserve                                        |
+| BudgetStandortbezogen         | Währung | Budget standortbezogen                                 |
+| StandortOEBAPlusHonorar       | Währung | ÖBA+ Honorar                                           |
+| GutachtenHonorar              | Währung | Gutachtenhonorar                                       |
+| BauKGHonorar                  | Währung | BauKG-Honorar                                          |
+| StandortSonderHonorar         | Währung | Sonderhonorar                                          |
+| StandortHonorare              | Währung | Summe aller Standorthonorare                           |
+| RechtHonorar                  | Währung | Rechts-/Vermessungshonorar                             |
+| OEBAPlusHonorar               | Währung | ÖBA+ Honorar (Alias StandortOEBAPlusHonorar)           |
+| PSHonorar                     | Währung | PS-Honorar                                             |
+| UebergeordneteLeistungenReserve| Währung| Reserve übergeordnete Leistungen                       |
+| BudgetUebergeordneteLeistungen| Währung | Budget übergeordnete Leistungen                        |
+| regionaleProgrammReserve      | Währung | Programmreserve regionaler Anteil                      |
+| BudgetProgrammReserve         | Währung | Budget Programmreserve                                 |
+| BauherrenReserve              | Währung | Bauherrenreserve                                       |
+| Programmname                  | Text    | Programmname                                           |
+| Region                        | Text    | Region                                                 |
+
 
 ================================================================================
 ABFRAGE: QB - Aufträge und Rechnungen nach Kostengruppen
 ================================================================================
-Programmname
-Sortierungsnummer_Region
-[TypStandortname]
-Auftragssumme
-KG01_Auftragssumme
-KG02_Auftragssumme
-KG03_Auftragssumme
-KG04_Auftragssumme
-KG05_Auftragssumme
-KG06_Auftragssumme
-KG07_Auftragssumme
-KG08_Auftragssumme
-KG09_Auftragssumme
-RechnungSumme
-KG01_Rechnungssumme
-KG02_Rechnungssumme
-KG03_Rechnungssumme
-KG04_Rechnungssumme
-KG05_Rechnungssumme
-KG06_Rechnungssumme
-KG07_Rechnungssumme
-KG08_Rechnungssumme
-KG09_Rechnungssumme
-[Anzahl Aufträge]
+| Feldname           | Typ     | Beschreibung                                            |
+|--------------------|---------|---------------------------------------------------------|
+| Programmname       | Text    | Programmname                                            |
+| Sortierungsnummer_Region | Text | Sortierziffer Region                               |
+| [TypStandortname]  | Text    | Eindeutiger Standortname                                |
+| Auftragssumme      | Währung | Auftragssumme gesamt je Standort                        |
+| KG01_Auftragssumme | Währung | Auftragssumme Kostengruppe 01                           |
+| KG02_Auftragssumme | Währung | Auftragssumme Kostengruppe 02                           |
+| KG03_Auftragssumme | Währung | Auftragssumme Kostengruppe 03                           |
+| KG04_Auftragssumme | Währung | Auftragssumme Kostengruppe 04                           |
+| KG05_Auftragssumme | Währung | Auftragssumme Kostengruppe 05                           |
+| KG06_Auftragssumme | Währung | Auftragssumme Kostengruppe 06                           |
+| KG07_Auftragssumme | Währung | Auftragssumme Kostengruppe 07                           |
+| KG08_Auftragssumme | Währung | Auftragssumme Kostengruppe 08                           |
+| KG09_Auftragssumme | Währung | Auftragssumme Kostengruppe 09                           |
+| RechnungSumme      | Währung | Rechnungssumme gesamt je Standort                       |
+| KG01_Rechnungssumme| Währung | Rechnungssumme Kostengruppe 01                          |
+| KG02_Rechnungssumme| Währung | Rechnungssumme Kostengruppe 02                          |
+| KG03_Rechnungssumme| Währung | Rechnungssumme Kostengruppe 03                          |
+| KG04_Rechnungssumme| Währung | Rechnungssumme Kostengruppe 04                          |
+| KG05_Rechnungssumme| Währung | Rechnungssumme Kostengruppe 05                          |
+| KG06_Rechnungssumme| Währung | Rechnungssumme Kostengruppe 06                          |
+| KG07_Rechnungssumme| Währung | Rechnungssumme Kostengruppe 07                          |
+| KG08_Rechnungssumme| Währung | Rechnungssumme Kostengruppe 08                          |
+| KG09_Rechnungssumme| Währung | Rechnungssumme Kostengruppe 09                          |
+| [Anzahl Aufträge]  | Zahl    | Anzahl vergebener Aufträge je Standort                  |
+
 
 ================================================================================
 ABFRAGE: QB - KG Einteilung bei valorisierte eingetragene Kosten
 ================================================================================
-Programmname
-Region
-[TypStandortname]
-Entscheidungsart
-Gewerkecode
-BetroffenePartei
-[Leistung-Projekt]
-PB01_24Auftragssumme
-PB01_24AnweisungZahlungSumme
-ZuweisungBudget
-AnzahlPB01_24Auftragssumme
-AnzahlPB01_24AnweisungZahlungSumme
-KG01_PB01_24Auftragssumme
-KG02_PB01_24Auftragssumme
-KG03_PB01_24Auftragssumme
-KG04_PB01_24Auftragssumme
-KG05_PB01_24Auftragssumme
-KG06_PB01_24Auftragssumme
-KG07_PB01_24Auftragssumme
-KG08_PB01_24Auftragssumme
-KG01_PB01_24AnweisungZahlungSumme
-KG02_PB01_24AnweisungZahlungSumme
-KG03_PB01_24AnweisungZahlungSumme
-KG04_PB01_24AnweisungZahlungSumme
-KG05_PB01_24AnweisungZahlungSumme
-KG06_PB01_24AnweisungZahlungSumme
-KG07_PB01_24AnweisungZahlungSumme
-KG08_PB01_24AnweisungZahlungSumme
+| Feldname                          | Typ     | Beschreibung                                          |
+|-----------------------------------|---------|-------------------------------------------------------|
+| Programmname                      | Text    | Programmname                                          |
+| Region                            | Text    | Region                                                |
+| [TypStandortname]                 | Text    | Eindeutiger Standortname                              |
+| Entscheidungsart                  | Text    | VV, EV, TR, SR                                        |
+| Gewerkecode                       | Text    | Zusammengesetzter Gewerkecode                         |
+| BetroffenePartei                  | Text    | Auftragnehmer                                         |
+| [Leistung-Projekt]                | Text    | Leistungsbezeichnung                                  |
+| PB01_24Auftragssumme              | Währung | Valorisierte Auftragssumme PB 01/2024                 |
+| PB01_24AnweisungZahlungSumme      | Währung | Valorisierte Zahlungsanweisung PB 01/2024             |
+| ZuweisungBudget                   | Text    | Budgetzuordnung                                       |
+| AnzahlPB01_24Auftragssumme        | Zahl    | Anzahl KG-Zuordnungen für valorisierte Auftragssummen |
+| AnzahlPB01_24AnweisungZahlungSumme| Zahl    | Anzahl KG-Zuordnungen für valorisierte Zahlungsanweisungen |
+| KG01_PB01_24Auftragssumme         | Währung | Valorisierte Auftragssumme KG01                       |
+| KG02_PB01_24Auftragssumme         | Währung | Valorisierte Auftragssumme KG02                       |
+| KG03_PB01_24Auftragssumme         | Währung | Valorisierte Auftragssumme KG03                       |
+| KG04_PB01_24Auftragssumme         | Währung | Valorisierte Auftragssumme KG04                       |
+| KG05_PB01_24Auftragssumme         | Währung | Valorisierte Auftragssumme KG05                       |
+| KG06_PB01_24Auftragssumme         | Währung | Valorisierte Auftragssumme KG06                       |
+| KG07_PB01_24Auftragssumme         | Währung | Valorisierte Auftragssumme KG07                       |
+| KG08_PB01_24Auftragssumme         | Währung | Valorisierte Auftragssumme KG08                       |
+| KG01_PB01_24AnweisungZahlungSumme | Währung | Valorisierte Zahlungsanweisung KG01                   |
+| KG02_PB01_24AnweisungZahlungSumme | Währung | Valorisierte Zahlungsanweisung KG02                   |
+| KG03_PB01_24AnweisungZahlungSumme | Währung | Valorisierte Zahlungsanweisung KG03                   |
+| KG04_PB01_24AnweisungZahlungSumme | Währung | Valorisierte Zahlungsanweisung KG04                   |
+| KG05_PB01_24AnweisungZahlungSumme | Währung | Valorisierte Zahlungsanweisung KG05                   |
+| KG06_PB01_24AnweisungZahlungSumme | Währung | Valorisierte Zahlungsanweisung KG06                   |
+| KG07_PB01_24AnweisungZahlungSumme | Währung | Valorisierte Zahlungsanweisung KG07                   |
+| KG08_PB01_24AnweisungZahlungSumme | Währung | Valorisierte Zahlungsanweisung KG08                   |
+
 
 ================================================================================
 ABFRAGE: Übersichtsbericht Standorte
 ================================================================================
-Programmname
-Region
-[TypStandortname]
-[Leistung-Projekt]
-prognAuftragssumme
-beauftragtAuftragssumme
-geprueftRechnungSumme
-Summe_PMHonorar
-Summe_Planungskosten
-Summe_OEBA_Betrag
-Summe_Gutachten
+| Feldname              | Typ     | Beschreibung                                               |
+|-----------------------|---------|------------------------------------------------------------|
+| Programmname          | Text    | Programmname                                               |
+| Region                | Text    | Region                                                     |
+| [TypStandortname]     | Text    | Eindeutiger Standortname                                   |
+| [Leistung-Projekt]    | Text    | Leistungsbezeichnung je Vergabe                            |
+| prognAuftragssumme    | Währung | Prognostizierte Auftragssumme                              |
+| beauftragtAuftragssumme| Währung| Tatsächlich beauftragte Auftragssumme                     |
+| geprueftRechnungSumme | Währung | Geprüfte Rechnungssumme                                    |
+| Summe_PMHonorar       | Währung | Summe PM-Honorare je Standort                              |
+| Summe_Planungskosten  | Währung | Summe Planungskosten je Standort                           |
+| Summe_OEBA_Betrag     | Währung | Summe ÖBA-Beträge je Standort                              |
+| Summe_Gutachten       | Währung | Summe Gutachtenkosten je Standort                          |
+
 
 ================================================================================
 ABFRAGE: Übersichtsbericht Maßnahmen
 ================================================================================
-Zuständigkeit
-[TypStandortname]
-Sortierungsnummer_Region
-EndgültMaßnahmensortierung
-[Maßnahme_Priorisierung_PS+BD6]
-Maßnahme_CAPEX_PreCheck_BD6
-Maßnahme_Gewerk
-Maßnahme_Themengruppe
-Maßnahme_Maßnahme
-Maßnahme_Menge
-Maßnahme_Einheit
-Maßnahme_EHP
-Menge_Qualität
-[Maßnahme_PP-BD6]
-Region
-Programmname
+| Feldname                        | Typ     | Beschreibung                                          |
+|---------------------------------|---------|-------------------------------------------------------|
+| Zuständigkeit                   | Text    | Zuständige Stelle                                     |
+| [TypStandortname]               | Text    | Eindeutiger Standortname                              |
+| Sortierungsnummer_Region        | Text    | Sortierziffer Region                                  |
+| EndgültMaßnahmensortierung      | Zahl    | Berechnetes Sortierfeld für endgültige Reihenfolge    |
+| [Maßnahme_Priorisierung_PS+BD6] | Text    | Priorisierung PS + BD6                                |
+| Maßnahme_CAPEX_PreCheck_BD6     | Text    | CAPEX-Zuordnung aus PreCheck                          |
+| Maßnahme_Gewerk                 | Text    | Gewerk der Maßnahme                                   |
+| Maßnahme_Themengruppe           | Text    | Thematische Gruppe                                    |
+| Maßnahme_Maßnahme               | Text    | Maßnahmenbeschreibung                                 |
+| Maßnahme_Menge                  | Text    | Mengenschätzung                                       |
+| Maßnahme_Einheit                | Text    | Einheit der Menge                                     |
+| Maßnahme_EHP                    | Währung | Einheitshauptpreis                                    |
+| Menge_Qualität                  | Text    | Qualitative Mengeneinschätzung                        |
+| [Maßnahme_PP-BD6]               | Währung | Grobe Baukosten PB 01/2024 (BD6)                      |
+| Region                          | Text    | Region                                                |
+| Programmname                    | Text    | Programmname                                          |
+
 
 ================================================================================
 ABFRAGE: Übersichtsbericht Regionen
 ================================================================================
-Region
-PP_Summe
-Projektrisiko
-PMHonorar
-Planungskosten
-OEBA_Betrag
-Gutachten
-BAK_NK
-StandortReserve
-ERK_BD6
-ERK_LGA
-[TypStandortname]
-Programmreserve
-HonorareGesamt
-BAK
-Programmname
+| Feldname        | Typ     | Beschreibung                                                  |
+|-----------------|---------|---------------------------------------------------------------|
+| Region          | Text    | Region                                                        |
+| PP_Summe        | Währung | Summe der Programmplanungskosten je Region                    |
+| Projektrisiko   | Währung | Projektrisiko je Region                                       |
+| PMHonorar       | Währung | Summe PM-Honorare je Region                                   |
+| Planungskosten  | Währung | Summe Planungskosten je Region                                |
+| OEBA_Betrag     | Währung | Summe ÖBA-Beträge je Region                                   |
+| Gutachten       | Währung | Summe Gutachtenkosten je Region                               |
+| BAK_NK          | Währung | Baukosten + Nebenkosten je Region                             |
+| StandortReserve | Währung | Summe Standortreserven je Region                              |
+| ERK_BD6         | Text    | TODO: Erkennungsnummer BD6 (Bedeutung klären)                 |
+| ERK_LGA         | Text    | TODO: Erkennungsnummer LGA (Bedeutung klären)                 |
+| [TypStandortname]| Text   | Eindeutiger Standortname (je Standort eine Zeile)             |
+| Programmreserve | Währung | Summe der Programmreserven je Region                          |
+| HonorareGesamt  | Währung | Summe aller Honorare je Region                                |
+| BAK             | Währung | Baukosten gesamt je Region                                    |
+| Programmname    | Text    | Programmname                                                  |
+
 
 ================================================================================
 ABFRAGE: Vergabevorschlag
 ================================================================================
-[TypStandortname]
-[Leistung-Projekt]
-BetroffenePartei
-BetroffeneParteiAdresse
-GeprueftAngebotssumme
-GeprueftAngebotssummeam
-NachlassnachGeprueftAngebot
-GeprueftAngebotEmpfehlung
-Gewerkecode
-Gewerkename
-Vergabeverfahren
-KBfürVV
-AktenzahlStandortnummer_BD6
-Aktenzahl_Chronologie
-GeprueftAngebotGrund
-GeprueftAngebotHoehe
-GeprueftAngebotBedeckung
-KBAngebotIndexBKI
-PB01_24Angebotssumme
+| Feldname                  | Typ     | Beschreibung                                            |
+|---------------------------|---------|---------------------------------------------------------|
+| [TypStandortname]         | Text    | Eindeutiger Standortname                                |
+| [Leistung-Projekt]        | Text    | Leistungsbezeichnung                                    |
+| BetroffenePartei          | Text    | Auftragnehmer                                           |
+| BetroffeneParteiAdresse   | Text    | Adresse Auftragnehmer                                   |
+| GeprueftAngebotssumme     | Währung | Geprüfte Angebotssumme durch PS                         |
+| GeprueftAngebotssummeam   | Datum   | Datum der Angebotsprüfung                               |
+| NachlassnachGeprueftAngebot| Zahl % | Nachlass in % nach Prüfung                              |
+| GeprueftAngebotEmpfehlung | Text    | Vergabeempfehlung                                       |
+| Gewerkecode               | Text    | Gewerkecode                                             |
+| Gewerkename               | Text    | Gewerkename                                             |
+| Vergabeverfahren          | Text    | Gewähltes Vergabeverfahren                              |
+| KBfürVV                   | Datum   | Datum Kostenbasis für VV                                |
+| AktenzahlStandortnummer_BD6| Text   | Aktenzahl mit Standortnummer (BD6)                      |
+| Aktenzahl_Chronologie     | Text    | Aktenzahl mit Chronologie                               |
+| GeprueftAngebotGrund      | Text    | Prüfkommentar dem Grunde nach                           |
+| GeprueftAngebotHoehe      | Text    | Prüfkommentar der Höhe nach                             |
+| GeprueftAngebotBedeckung  | Text    | Budgetbedeckung vorhanden?                              |
+| KBAngebotIndexBKI         | Text    | BKI-Indexwert zum Zeitpunkt des Angebots               |
+| PB01_24Angebotssumme      | Währung | Valorisierte Angebotssumme auf Preisbasis 01/2024       |
+
 
 ================================================================================
 ABFRAGE: Kostensteuerung
 ================================================================================
-Programmname
-Region
-[TypStandortname]
-GeprueftAuftragssumme
-BeauftragtAuftragssumme
-GeprueftRechnungSumme
-[Leistung-Projekt]
-BetroffenePartei
-Entscheidungsart
+| Feldname                | Typ     | Beschreibung                                              |
+|-------------------------|---------|-----------------------------------------------------------|
+| Programmname            | Text    | Programmname                                              |
+| Region                  | Text    | Region                                                    |
+| [TypStandortname]       | Text    | Eindeutiger Standortname                                  |
+| GeprueftAuftragssumme   | Währung | Geprüfte und freigegebene Auftragssumme                   |
+| BeauftragtAuftragssumme | Währung | Tatsächlich beauftragte Summe nach Verhandlung            |
+| GeprueftRechnungSumme   | Währung | Geprüfte Rechnungssumme gesamt                            |
+| [Leistung-Projekt]      | Text    | Leistungsbezeichnung                                      |
+| BetroffenePartei        | Text    | Auftragnehmer                                             |
+| Entscheidungsart        | Text    | VV, EV, TR, SR                                            |
+
 
 ================================================================================
-HINWEISE:
+HINWEISE
 ================================================================================
-- Feldnamen in eckigen Klammern [] enthalten Sonderzeichen (z.B. +, -, Leerzeichen)
-- Einige Felder werden in verschiedenen Abfragen unterschiedlich benannt
-- Kostengruppen-Felder (KG01-KG09) werden dynamisch für verschiedene Summen verwendet
-- PB01_24 = Preisbasis 01/2024 (Valorisierung)
+- Feldnamen in eckigen Klammern [] enthalten Sonderzeichen (Leerzeichen, +, −) → in SQL immer quoten
+- Tabelle 02_ANG_VV_ATS war früher unter dem Namen 02_VV+Auftrag+Rechnungen bekannt
+- Tabellen 00_Standortdaten und 01_Vollschutz/Teilschutz wurden aus Access neu ergänzt
+- Kostengruppen-Felder (KG01–KG09) werden dynamisch für verschiedene Summen verwendet
+- PB01_24 = Preisbasis 01/2024 (Valorisierung mit BKI-Index, Basiswert 125,2)
 - BAK = Baukosten
-- KG = Kostengruppe
+- KG = Kostengruppe (lz. ÖNORM 1501-1)
 - VV = Vergabevorschlag
-- BD6 = Bezeichnung für bestimmte Planungsphase
+- BD6 = Bauprojektphase (Baubeschluss 6)
+- DP = Datenpool (Dokumentenablage des AG)
+- Typen Zahl (Dez.) / Zahl (%) in Access = Typ 20 (Decimal), 16 Byte, fixe Genauigkeit
+- Felder ohne Beschreibung aus Access: Beschreibung aus Feldname + Projektkontext abgeleitet
+- TODO-Felder: Bedeutung mit AG/BD6 klären
+
+================================================================================
+PFLEGE
+================================================================================
+Wenn ein neues Feld angelegt wird:
+1. Sofort in diesem Dokument eintragen (Tabellen- ODER Abfragen-Abschnitt)
+2. Gleichzeitig Beschreibung in Access-Entwurfsansicht unter „Beschreibung" eintragen
+3. Pflichtangaben Tabelle:  Feldname | Typ | Länge | Beschreibung
+4. Pflichtangaben Abfrage:  Feldname | Typ | Beschreibung
+5. Nächste Extraktion aus Access: PowerShell-Skript im Scratchpad neu ausführen
 
 ================================================================================
 ENDE DER ÜBERSICHT
 ================================================================================
-

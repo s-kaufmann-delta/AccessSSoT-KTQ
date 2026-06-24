@@ -43,3 +43,11 @@ Feldnamen_Übersicht.txt   Dokumentation aller Feldnamen
 | `Standortbezogen Maßnahmen_StandortRisiko` | Maßnahmen + StandortRisiko |
 | `Bericht Leistung-Projekt mit Nebenkosten SQL.txt` | Bericht Leistung-Projekt mit Nebenkosten |
 | `Kostenverfolgung_KG_NEU/` | **WIP** – neue Kostenverfolgungsabfrage nach KG |
+
+## Felddokumentation pflegen
+
+Wenn ein neues Feld in einer Tabelle oder Abfrage angelegt wird:
+1. Feld sofort in `Feldnamen_Übersicht.txt` eintragen
+2. Pflichtangaben Tabellenfeld: `Feldname | Typ | Länge | Beschreibung`
+3. Pflichtangaben Abfragefeld: `Feldname | Typ | Beschreibung`
+4. Beschreibung **gleichzeitig** in Access-Entwurfsansicht unter „Beschreibung" eintragen (Single Source of Truth für nächste Extraktion)

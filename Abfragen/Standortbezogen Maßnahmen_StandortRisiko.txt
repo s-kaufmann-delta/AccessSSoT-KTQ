@@ -1,0 +1,6 @@
+SELECT Trim(p.[TypStandortname]) AS TypStandortname, Sum(Val(Nz(p.[Maﬂnahme_PP-BD6],""))) AS [Maﬂnahme_PP-BD6], Sum(Nz(p.Projektrisiko,0)) AS StandortRisiko, Sum(Nz(p.Massnahme_PPBD6_Projektrisiko,0)) AS Massnahme_PPBD6_StandortRisiko
+FROM 01_Maﬂnahmenliste AS p
+WHERE p.[TypStandortname] IS NOT NULL AND Trim(p.[TypStandortname]) <> ""
+GROUP BY Trim(p.[TypStandortname])
+ORDER BY Trim(p.[TypStandortname]);
+
