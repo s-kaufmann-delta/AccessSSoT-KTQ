@@ -575,8 +575,6 @@ ABFRAGE: Übersichtsbericht Regionen
 | Gutachten       | Währung | Summe Gutachtenkosten je Region                               |
 | BAK_NK          | Währung | Baukosten + Nebenkosten je Region                             |
 | StandortReserve | Währung | Summe Standortreserven je Region                              |
-| ERK_BD6         | Text    | TODO: Erkennungsnummer BD6 (Bedeutung klären)                 |
-| ERK_LGA         | Text    | TODO: Erkennungsnummer LGA (Bedeutung klären)                 |
 | [TypStandortname]| Text   | Eindeutiger Standortname (je Standort eine Zeile)             |
 | Programmreserve | Währung | Summe der Programmreserven je Region                          |
 | HonorareGesamt  | Währung | Summe aller Honorare je Region                                |
