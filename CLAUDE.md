@@ -4,45 +4,54 @@
 
 ## Aufbau
 
-SQL-Abfragen und VBA-Steuerfelder für eine Microsoft Access-Datenbank (AccessSSoT-KTQ). Alle Dateien sind ohne Datumspräfix gespeichert – Versionshistorie liegt in Git.
+SQL-Abfragen und VBA-Module für eine Microsoft Access-Datenbank (AccessSSoT-KTQ). Alle Dateien sind ohne Datumspräfix gespeichert – Versionshistorie liegt in Git.
 
 ```
-VBA/          VBA-Code (Formular-Steuerfelder, Module)
-Abfragen/     SQL-Abfragen und Berichte
-Makros/       Access-Makros (aktuell leer)
-Feldnamen_Übersicht.txt   Dokumentation aller Feldnamen
+VBA/                VBA-Module und Formular-Code (automatisiert aus Access exportiert)
+Abfragen/           Reine Berechnungsabfragen (Valorisierung, Standort, KG)
+Abfragen/Berichte/  Berichtsbezogene Abfragen (QB-, Rechnungsdeckblatt, Vergabe, Warnschreiben)
+Abfragen/Kostenverfolgung_KG_NEU/  WIP – neue Kostenverfolgung nach KG
+Makros/             Access-Makros (aktuell leer)
+Feldnamen_Übersicht.txt  Dokumentation aller Feldnamen
 ```
 
 ## VBA/
 
 | Datei | Inhalt |
 |---|---|
-| `Steuerfelder Form Eingabe ANG_VV_ATS_RG_RGDB_ANG` | VBA-Steuerfelder Eingabeformular |
+| `Form_Eingabe ANG_VV_ATS_RG_RGDB_ANW.cls` | Formular-Code Eingabemaske |
+| `Report_Rechnungsdeckblatt TR.cls` | Berichts-Code Rechnungsdeckblatt TR |
+| `Modul1.bas` | Allgemeines Modul |
+| `modGitSync.bas` | Modul für Git-Synchronisation |
 
-## Abfragen/
+## Abfragen/ (reine Abfragen)
+
+Basisabfragen als Datenquelle für Berichte und weiterführende Abfragen.
 
 | Datei | Inhalt |
 |---|---|
-| `Valorisierung ANG_VV_ATS` | Valorisierung Angebote, VV, Aufträge je KG |
+| `Valorisierung ANG_VV_ATS` / `.txt` | Valorisierung Angebote, VV, Aufträge je KG |
 | `Valorisierung RG_RGDB_ANW.txt` | Valorisierung Rechnungen, RGDB, Anweisungen je KG |
-| `QB - Kostenverfolgung nach KG` | Alte Kostenverfolgung (Referenz) – abgelöst durch `Kostenverfolgung_KG_NEU/` |
-| `QB - BAK nach Kategorie` | BAK-Auswertung nach Kostengruppe |
-| `QB - BAK nach Region und CAPEX` | BAK-Auswertung nach Region + CAPEX |
-| `QB - BAK nach Region` | BAK-Auswertung nach Region |
-| `QB - Budgets nach Region` | Budget-Auswertung nach Region |
-| `QB - Ueberblick Budget nach Regionen` | Übersichts-Budget nach Regionen |
-| `QB - Aufträge und Rechnungen nach Kostengruppen.txt` | Aufträge und Rechnungen je KG |
-| `KG Einteilung bei valorisierte eingetragene Kosten` | KG-Einteilung für valorisierte Kosten |
-| `Kostenverfolgung_Standortbezogen` | Kostenverfolgung standortbezogen |
-| `Vergabevorschlag.txt` | Vergabevorschlag-Abfrage |
-| `Hinweisschreiben_BAK nach Region und CAPEX` | Hinweisschreiben BAK |
-| `Rechnungsdeckblatt SR` | Rechnungsdeckblatt SR |
-| `Übersichtsbericht_Standorte.txt` | Übersichtsbericht Standorte |
-| `Standortbezogen Budgets und Maßnahmen` | Budget + Maßnahmen standortbezogen |
-| `Standortbezogen Budgets und Reserven` | Budget + Reserven standortbezogen |
-| `Standortbezogen Maßnahmen_StandortRisiko` | Maßnahmen + StandortRisiko |
-| `Bericht Leistung-Projekt mit Nebenkosten SQL.txt` | Bericht Leistung-Projekt mit Nebenkosten |
-| `Kostenverfolgung_KG_NEU/` | **WIP** – neue Kostenverfolgungsabfrage nach KG |
+| `KG Einteilung bei valorisierte eingetragene Kosten` / `.txt` | KG-Einteilung für valorisierte Kosten |
+| `Kostenverfolgung_Standortbezogen` / `.txt` | Kostenverfolgung standortbezogen |
+| `Standortbezogen Budgets und Maßnahmen` / `.txt` | Budget + Maßnahmen standortbezogen |
+| `Standortbezogen Budgets und Reserven` / `.txt` | Budget + Reserven standortbezogen |
+| `Standortbezogen Maßnahmen_StandortRisiko` / `.txt` | Maßnahmen + StandortRisiko |
+
+## Abfragen/Berichte/ (berichtsbezogene Abfragen)
+
+Abfragen, die direkt als Datensatzquelle für Access-Berichte oder Dokumente dienen.
+
+| Datei | Inhalt |
+|---|---|
+| `QB - Prognose BAK nach Kategorie.txt` | Prognose BAK nach Kostengruppe |
+| `QB - Prognose BAK nach Region und Capex.txt` | Prognose BAK nach Region + CAPEX |
+| `QB - Ueberblick Budget nach Regionen.txt` | Übersichts-Budget nach Regionen |
+| `WIP-QB - Kostenverfolgung nach KG.txt` | **WIP** – QB Kostenverfolgung nach KG (Access-Export) |
+| `Rechnungsdeckblatt SR.txt` | Rechnungsdeckblatt SR |
+| `Rechnungsdeckblatt TR.txt` | Rechnungsdeckblatt TR |
+| `Vergabevorschläge.txt` | Vergabevorschläge |
+| `Warnschreiben - Prognose BAK nach Region und Capex.txt` | Warnschreiben BAK nach Region + CAPEX |
 
 ## Felddokumentation pflegen
 
