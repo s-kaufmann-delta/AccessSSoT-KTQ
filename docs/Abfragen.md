@@ -90,16 +90,26 @@ Aufträge, die bereits Rechnungen haben, erscheinen **nicht** in Schritt 3 — d
 
 ## Zeitbalken im Standortbericht
 
-Der Bericht *Factsheet – Standortbericht* (eine Seite je Standort) zeigt den Projektzeitraum als Balken auf einer festen Quartalsachse **Q1/2026 – Q4/2032** (28 Quartale). Quelle sind `00_Standortdaten.Projektstart` / `.Projektende`, die über den `LEFT JOIN` in `Standortbezogen Budgets und Maßnahmen` in den Bericht kommen. Der Balken **schnappt auf Quartalsgrenzen ein** — ein Start am 15.11. füllt Q4 komplett.
+Der Bericht *Factsheet – Standortbericht* zeigt den Projektzeitraum als Balken auf einer festen Quartalsachse **Q1/2026 – Q4/2032** (28 Quartale). Quelle sind `00_Standortdaten.Projektstart` / `.Projektende`, die über den `LEFT JOIN` in `Standortbezogen Budgets und Maßnahmen` in den Bericht kommen. Der Balken **schnappt auf Quartalsgrenzen ein** — ein Start am 15.11. füllt Q4 komplett.
+
+Achse und Balken liegen im **Gruppenkopf der `TypStandortname`-Gruppierung**, nicht im Detailbereich: so gibt es je Standort genau einen Balken, unabhängig von der Zahl der Detailzeilen. Das Modul findet die Sektion über `GroupLevel(n).ControlSource` selbst; fehlt die Gruppierung oder ihr Kopfbereich, bricht es mit Klartexthinweis ab.
 
 | Objekt | Zweck |
 |---|---|
-| `modGanttStandort.SetupGanttStandort` | Baut Achsenraster, Jahres- und Quartalsbeschriftung und die zwei Balkenrechtecke im Bericht auf. Idempotent: alle `gantt*`-Elemente werden bei jedem Lauf neu erzeugt |
-| `modGanttStandort.GanttZeichnen` | Setzt `Left`/`Width`/`Visible` des Balkens je Datensatz; Aufruf `GanttZeichnen Me` im `Detail_Format` des Berichts |
+| `modGanttStandort.SetupGanttStandort` | Baut Achsenraster, Jahres- und Quartalsbeschriftung, die zwei Balkenrechtecke und die zwei unsichtbaren Datumsfelder im Gruppenkopf auf. Idempotent: alle `gantt*`-Elemente außer `ganttRahmen` werden bei jedem Lauf neu erzeugt |
+| `modGanttStandort.GanttZeichnen` | Setzt `Left`/`Width`/`Visible` des Balkens je Standort; Aufruf `GanttZeichnen Me` im `GroupHeaderN_Format` |
 | `modGanttStandort.GanttPositionenAusgeben` | Diagnose – gibt die Twips-Grenze jedes Quartals im Direktbereich aus |
 
 **Die Geometrie steuert das Rechteck `ganttRahmen` im Bericht.** Existiert es, gelten dessen `Left`/`Top`/`Width`/`Height` als Achse — es darf im Entwurf frei verschoben und skaliert werden, ein erneuter `SetupGanttStandort`-Lauf richtet Raster, Beschriftung und Balken danach aus. Fehlt es, wird es aus den Konstanten im Modul angelegt. Raster und Balken rechnen beide mit `XPos()`, deshalb können Beschriftung und Balken nicht gegeneinander verdriften.
 
+**Die Beschriftung passt sich der Achsenbreite an.** Unter 260 Twips je Quartal entfallen die Quartalsziffern ganz — unlesbar gequetschte Ziffern sind schlechter als keine. Für die volle Beschriftung braucht die Achse mindestens **7280 Twips ≈ 12,8 cm**; darunter erscheinen nur die Jahre, unter 620 Twips je Jahr zweistellig als `'26`. Verschwundene Quartalsziffern heißen also: Achse zu schmal, nicht Beschriftung verloren — `ganttRahmen` breiter ziehen und `SetupGanttStandort` erneut laufen lassen.
+
+**Rasterlinien nur an den Jahresgrenzen.** Bei 28 Slots war eine Linie je Quartal dichter als die Information, die sie trägt; die Quartalsteilung liest sich über die Ziffern im Band darüber. Die Sollbreite der Achse ist **18480 Twips ≈ 32,6 cm** — das braucht Querformat und ein Blatt über A4 hinaus. `PapierPruefen` meldet im Direktbereich, wenn die Achse über die Entwurfsbreite des Berichts hinausragt; Papierformat und Ränder bleiben eine Entscheidung am Bericht.
+
 Leere Datumsfelder blenden den Balken aus; ist nur eines gefüllt, erscheint ein graues Quartal statt eines blauen Zeitraums. Daten vor 2026 oder nach 2032 werden am Achsenrand geklammert und im Direktbereich gemeldet.
+
+> **Die Datumswerte brauchen gebundene Steuerelemente.** `rpt("Projektstart")` liefert im Format-Ereignis **Fehler 2465**, solange das Feld nur in der Datensatzquelle steht — nicht `Null`. `SetupGanttStandort` legt dafür die unsichtbaren Textfelder `ganttWertProjektstart` und `ganttWertProjektende` an. Fehlen sie, steht jeder Balken im ersten Quartal, obwohl Abfrage und Daten stimmen; `GanttZeichnen` meldet diesen Fall inzwischen im Direktbereich.
+
+> **`OnFormat` muss auf `[Event Procedure]` stehen**, sonst feuert Access das Format-Ereignis nicht und der Balken bleibt in seiner Entwurfslage stehen — Code allein im Berichtsmodul genügt nicht. `SetupGanttStandort` setzt die Eigenschaft mit.
 
 Inbetriebnahme: **Pull** → `Projektstart`/`Projektende` in `00_Standortdaten` pflegen → `modGanttStandort.SetupGanttStandort` → Direktbereich (Strg+G) prüfen → **Push**.

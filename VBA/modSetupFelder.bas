@@ -1,3 +1,4 @@
+Attribute VB_Name = "modSetupFelder"
 Option Compare Database
 Option Explicit
 

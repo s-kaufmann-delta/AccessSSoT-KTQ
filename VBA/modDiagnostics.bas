@@ -1,3 +1,4 @@
+Attribute VB_Name = "modDiagnostics"
 Option Compare Database
 Option Explicit
 
@@ -7,6 +8,136 @@ Private Const DIAG_PATH As String = "C:\Users\s.kaufmann\OneDrive - Delta Group\
 ' HINWEIS: Die jeweils AKTUELL interessierende Diagnose steht bewusst als erste
 ' Prozedur im Modul - F5 im VBA-Editor startet immer die Prozedur, in der der
 ' Cursor steht, bei Cursor am Modulanfang also diese hier.
+
+Public Sub ExportModulDublettenDiag()
+    ' Findet Prozedurnamen, die in mehr als einem Modul Public sind - genau das
+    ' loest beim Kompilieren "Mehrdeutiger Name" aus, und Access meldet den
+    ' Fehler an einer beliebigen Fundstelle, meist in einem Formularmodul, das
+    ' nichts damit zu tun hat.
+    ' Listet zusaetzlich alle Module mit Zeilenzahl und den Prozeduren, damit
+    ' unbenannte Reste wie Modul3/4/5 einen erkennbaren Inhalt bekommen.
+    ' Ausgabe -> Diagnose\diag_modul_dubletten.txt
+    On Error GoTo ErrHandler
+
+    Dim comp As Object
+    Dim md As Object
+    Dim fso As Object
+    Dim ts As Object
+    Dim outPath As String
+    Dim namen As Object          ' Scripting.Dictionary: Prozedur -> Modulliste
+    Dim schluessel As Variant
+    Dim i As Long
+    Dim zeile As String
+    Dim proc As String
+    Dim anzDub As Long
+
+    Set fso = CreateObject("Scripting.FileSystemObject")
+    If Not fso.FolderExists(DIAG_PATH) Then fso.CreateFolder DIAG_PATH
+    outPath = DIAG_PATH & "diag_modul_dubletten.txt"
+    Set ts = fso.CreateTextFile(outPath, True, False)
+    Set namen = CreateObject("Scripting.Dictionary")
+    namen.CompareMode = 1        ' TextCompare - VBA-Namen sind nicht case-sensitiv
+
+    ts.WriteLine "=== Modulinventur und Public-Dubletten ==="
+    ts.WriteLine "Datum: " & Now()
+    ts.WriteLine ""
+
+    ' --- Durchlauf 1: alle Module auflisten und Public-Prozeduren sammeln ----
+    For Each comp In Application.VBE.ActiveVBProject.VBComponents
+        Set md = comp.CodeModule
+        ts.WriteLine "--- " & comp.name & "  (Typ " & comp.Type & ", " & _
+                     md.CountOfLines & " Zeilen, " & _
+                     md.CountOfDeclarationLines & " Deklarationszeilen)"
+
+        For i = 1 To md.CountOfLines
+            zeile = Trim$(md.Lines(i, 1))
+            proc = ProcNameAusZeile(zeile)
+            If Len(proc) > 0 Then
+                ts.WriteLine "      " & zeile
+                ' Nur Public zaehlt - Private kollidiert modulweit nicht.
+                If Left$(zeile, 8) <> "Private " Then
+                    If namen.Exists(proc) Then
+                        namen(proc) = namen(proc) & ", " & comp.name
+                    Else
+                        namen(proc) = comp.name
+                    End If
+                End If
+            End If
+        Next i
+        ts.WriteLine ""
+    Next comp
+
+    ' --- Durchlauf 2: nur die Kollisionen -----------------------------------
+    ts.WriteLine "=== PUBLIC-DUBLETTEN (Ursache 'Mehrdeutiger Name') ==="
+    For Each schluessel In namen.Keys
+        If InStr(1, namen(schluessel), ",") > 0 Then
+            ts.WriteLine "  " & schluessel & "  ->  " & namen(schluessel)
+            Debug.Print "  DUBLETTE: " & schluessel & "  ->  " & namen(schluessel)
+            anzDub = anzDub + 1
+        End If
+    Next schluessel
+
+    If anzDub = 0 Then
+        ts.WriteLine "  keine - das Projekt sollte fehlerfrei kompilieren"
+        Debug.Print "  Keine Public-Dubletten gefunden."
+    End If
+
+    ts.Close
+    Debug.Print "OK: ExportModulDublettenDiag - " & anzDub & " Dublette(n), Datei: " & outPath
+    Exit Sub
+
+ErrHandler:
+    Debug.Print "FEHLER in ExportModulDublettenDiag"
+    Debug.Print "  Err.Number:      " & Err.Number
+    Debug.Print "  Err.Description: " & Err.Description
+    Debug.Print "  Err.Source:      " & Err.Source
+    If Err.Number = 1004 Then
+        Debug.Print "  Hinweis: Im Trust Center 'Zugriff auf das " & _
+                    "VBA-Projektobjektmodell vertrauen' aktivieren."
+    End If
+    On Error Resume Next
+    If Not ts Is Nothing Then ts.Close
+End Sub
+
+Private Function ProcNameAusZeile(zeile As String) As String
+    ' Liefert den Prozedurnamen, wenn die Zeile eine Sub/Function/Property-
+    ' Deklaration ist, sonst "". Fortsetzungs- und Kommentarzeilen fallen durch.
+    Dim s As String
+    Dim p As Long
+
+    s = zeile
+    If Left$(s, 1) = "'" Then Exit Function
+
+    If Left$(s, 8) = "Private " Then
+        s = Mid$(s, 9)
+    ElseIf Left$(s, 7) = "Public " Then
+        s = Mid$(s, 8)
+    ElseIf Left$(s, 7) = "Friend " Then
+        s = Mid$(s, 8)
+    End If
+    If Left$(s, 7) = "Static " Then s = Mid$(s, 8)
+
+    If Left$(s, 4) = "Sub " Then
+        s = Mid$(s, 5)
+    ElseIf Left$(s, 9) = "Function " Then
+        s = Mid$(s, 10)
+    ElseIf Left$(s, 13) = "Property Get " Then
+        s = Mid$(s, 14)
+    ElseIf Left$(s, 13) = "Property Let " Then
+        s = Mid$(s, 14)
+    ElseIf Left$(s, 13) = "Property Set " Then
+        s = Mid$(s, 14)
+    Else
+        Exit Function
+    End If
+
+    p = InStr(s, "(")
+    If p > 1 Then
+        ProcNameAusZeile = Trim$(Left$(s, p - 1))
+    Else
+        ProcNameAusZeile = Trim$(s)
+    End If
+End Function
 
 Public Sub ExportFelderStatus2Diag()
     ' Inventur von 01a_MassnahmenlisteStatus2: Feldnamen, Typen, Laengen,

@@ -15,6 +15,8 @@ Das Abfrage-Inventar ist bewusst **nicht** eingebunden, sondern bei Bedarf zu le
 
 Feldliste mit Typ, Länge und Beschreibung: `Feldnamen_Übersicht.txt` · offene Punkte: `backlog.md` · Verlauf: `Sessions.md`
 
+Wie Memory, `@`-Importe, Backlog, Modelle und Subagenten in diesem Projekt zusammenspielen: [docs/Claude-Code-Memory.md](docs/Claude-Code-Memory.md)
+
 ## Stimme
 
 Kurz und knackig antworten. **Ein Problem auf einmal** zu Ende bringen, keine Nebenbaustellen aufreißen. Deutsch. Keine Zusammenfassungen von Selbstverständlichem, kein Ausschmücken.

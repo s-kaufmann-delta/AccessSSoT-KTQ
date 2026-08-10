@@ -9,12 +9,15 @@ Option Explicit
 '  .Projektende als Balken auf einer festen Quartalsachse Q1/2026 - Q4/2032.
 '  Der Balken schnappt auf Quartalsgrenzen ein (kein tagesgenauer Anteil).
 '
+'  Achse und Balken liegen im Gruppenkopf der TypStandortname-Gruppierung -
+'  je Standort genau ein Balken, egal wie viele Detailzeilen darunter haengen.
+'
 '  Zwei Einstiegspunkte:
 '    SetupGanttStandort        einmalig - baut Achse, Raster und Balken im
 '                              Bericht auf und haengt den Aufruf ins
 '                              Berichtsmodul (idempotent, wiederholbar).
-'    GanttZeichnen(Me)         je Datensatz - wird aus Detail_Format des
-'                              Berichts gerufen und setzt Left/Width/Visible.
+'    GanttZeichnen(Me)         je Standort - wird aus dem Format-Ereignis des
+'                              Gruppenkopfs gerufen und setzt Left/Width/Visible.
 '
 '  Achse und Balken rechnen beide mit XPos() aus derselben Geometrie, deshalb
 '  koennen Raster, Beschriftung und Balken nicht gegeneinander verdriften.
@@ -30,18 +33,30 @@ Option Explicit
 Private Const RPT_NAME As String = "Factsheet - Standortbericht"
 Private Const TAB_STANDORTDATEN As String = "00_Standortdaten"
 
+' Achse und Balken liegen im Gruppenkopf dieser Gruppierung, nicht im
+' Detailbereich - je Standort genau ein Balken, unabhaengig davon wie viele
+' Detailzeilen darunter haengen.
+Private Const GRUPPE_FELD As String = "TypStandortname"
+
 ' --- Achsenbereich ------------------------------------------------------------
 Private Const ACHSE_JAHR_START As Long = 2026
 Private Const ACHSE_JAHRE      As Long = 7            ' 2026 bis 2032
 Private Const Q_ANZAHL         As Long = ACHSE_JAHRE * 4
 
 ' --- Startgeometrie in Twips (1440 = 1 Zoll, 567 = 1 cm) ----------------------
-'  Gilt nur, solange "ganttRahmen" noch nicht existiert. 13440 = 28 * 480,
-'  damit die Achse beim ersten Lauf glatt auf den Quartalen sitzt.
+'  Gilt nur, solange "ganttRahmen" noch nicht existiert. 18480 = 28 * 660,
+'  damit die Achse beim ersten Lauf glatt auf den Quartalen sitzt (32,6 cm -
+'  das braucht Querformat und ein breites Papier, siehe PapierPruefen).
+'  GANTT_TOP laesst oben Platz fuer Jahres- und Quartalsband.
 Private Const GANTT_LEFT   As Long = 1200
-Private Const GANTT_TOP    As Long = 5000
-Private Const GANTT_BREITE As Long = 13440
+Private Const GANTT_TOP    As Long = 460
+Private Const GANTT_BREITE As Long = 18480
 Private Const GANTT_HOEHE  As Long = 340
+
+' Um diesen Betrag wird ein schon vorhandener, schmalerer Rahmen einmalig
+' verbreitert (9 cm = 5103 Twips). Nur bis GANTT_BREITE - ein wiederholter Lauf
+' schiebt die Achse also nicht immer weiter nach rechts.
+Private Const VERBREITERN  As Long = 5103
 
 ' --- Bandhoehen und Abstaende -------------------------------------------------
 Private Const JAHR_HOEHE    As Long = 220
@@ -49,6 +64,10 @@ Private Const QUARTAL_HOEHE As Long = 180
 Private Const BALKEN_RAND   As Long = 50    ' Luft zwischen Rahmen und Balken
 Private Const GRID_BREITE   As Long = 20    ' Rasterlinie als flaches Rechteck
 Private Const MIN_BALKEN    As Long = 40    ' damit ein Balken nie unsichtbar wird
+
+' --- Mindestbreiten, ab denen eine Beschriftung noch lesbar ist ---------------
+Private Const MIN_LBL_QUARTAL As Long = 260   ' je Quartalsslot fuer eine Ziffer
+Private Const MIN_LBL_JAHR4   As Long = 620   ' je Jahr fuer "2026" statt "'26"
 
 ' --- Farben (Palette wie modBerichtStatusDashboard) ---------------------------
 Private Const CLR_GRAU_BG As Long = 14277081   ' RGB(217,217,217)
@@ -59,9 +78,25 @@ Private Const CLR_BALKEN  As Long = 12874308   ' RGB(68,114,196)
 ' --- Steuerelementtypen fuer CreateReportControl ------------------------------
 Private Const CTL_LABEL     As Integer = 100
 Private Const CTL_RECHTECK  As Integer = 101
+Private Const CTL_TEXTFELD  As Integer = 109
+
+' Namen der beiden unsichtbaren Datumsfelder. Sie muessen als gebundene
+' Steuerelemente im Bericht liegen: rpt("Projektstart") liefert nur Werte von
+' Feldern, die an ein Steuerelement gebunden sind - ein Feld, das bloss in der
+' Datensatzquelle steht, laeuft in Fehler 2465. Genau daran lag es, dass der
+' Balken auf jeder Seite im ersten Quartal stehen blieb.
+Private Const FLD_START As String = "Projektstart"
+Private Const FLD_ENDE  As String = "Projektende"
 
 ' --- Namenspraefix: alles damit wird bei jedem Lauf neu gebaut ----------------
 Private Const PRAEFIX As String = "gantt"
+
+' Erkennungsmarke im erzeugten Format-Handler. Nur ein Handler mit dieser Marke
+' und genau der erzeugten vierzeiligen Form wird bei einem Sektionswechsel
+' wieder entfernt - handgeschriebener Code im Berichtsmodul bleibt unangetastet.
+' Absichtlich nur der Modulname, damit auch Handler aus aelteren Laeufen mit
+' abweichendem Kommentartext erkannt werden.
+Private Const MARKE As String = "modGanttStandort"
 
 
 ' ==============================================================================
@@ -73,6 +108,8 @@ Public Sub SetupGanttStandort()
     Dim rpt As Report
     Dim cRahmen As Control
     Dim lL As Long, lT As Long, lB As Long, lH As Long
+    Dim iSek As Integer
+    Dim sSek As String
     Dim bOffen As Boolean
 
     ' --- Vorbedingungen ------------------------------------------------------
@@ -94,12 +131,25 @@ Public Sub SetupGanttStandort()
     DatenquellePruefen
 
     ' --- Bericht im Entwurf oeffnen ------------------------------------------
+    ' Schrittprotokoll: bei "Methode oder Datenobjekt nicht gefunden" (Fehler
+    ' 2465 / 461) steht sonst nicht fest, welche Zeile gestolpert ist.
+    Debug.Print "  Schritt: Bericht im Entwurf oeffnen"
     DoCmd.OpenReport RPT_NAME, acViewDesign
     bOffen = True
     Set rpt = Reports(RPT_NAME)
+    Debug.Print "  Schritt: Bericht offen, Sektionen werden gesucht"
+
+    ' --- Zielsektion: Gruppenkopf der TypStandortname-Gruppierung -----------
+    iSek = ZielSektion(rpt, sSek)
+    If iSek < 0 Then
+        DoCmd.Close acReport, RPT_NAME, acSaveNo
+        bOffen = False
+        Exit Sub
+    End If
+    Debug.Print "  Zielsektion: " & sSek & " (Section " & iSek & ")"
 
     ' --- Geometrie: bestehenden Rahmen uebernehmen oder neu anlegen ----------
-    Set cRahmen = RahmenHolen(rpt)
+    Set cRahmen = RahmenHolen(rpt, iSek)
     lL = cRahmen.Left
     lT = cRahmen.Top
     lB = cRahmen.Width
@@ -111,12 +161,15 @@ Public Sub SetupGanttStandort()
     AlteElementeLoeschen rpt
 
     ' Reihenfolge = Z-Order: Raster zuerst, Balken darueber.
-    BauRaster rpt, lL, lT, lB, lH
-    BauBeschriftung rpt, lL, lT, lB, lH
-    BauBalken rpt, lL, lT, lB, lH
+    BauRaster rpt, iSek, lL, lT, lB, lH
+    BauBeschriftung rpt, iSek, lL, lT, lB, lH
+    BauBalken rpt, iSek, lL, lT, lB, lH
+    BauDatumsfelder rpt, iSek, lL, lT
+    SektionshoeheSichern rpt, iSek, lT, lH
+    PapierPruefen rpt, lL, lB
 
     ' --- Aufruf ins Berichtsmodul haengen -----------------------------------
-    ModulAufrufSicherstellen rpt
+    ModulAufrufSicherstellen rpt, iSek, sSek
 
     DoCmd.Save acReport, RPT_NAME
     DoCmd.Close acReport, RPT_NAME, acSaveYes
@@ -130,10 +183,21 @@ ErrHandler:
     Debug.Print "  Err.Number:      " & Err.Number
     Debug.Print "  Err.Description: " & Err.Description
     Debug.Print "  Err.Source:      " & Err.Source
-    If Err.Number = 1004 Then
-        Debug.Print "  Hinweis: Im Trust Center 'Zugriff auf das " & _
-                    "VBA-Projektobjektmodell vertrauen' aktivieren."
-    End If
+    Select Case Err.Number
+        Case 1004
+            Debug.Print "  Hinweis: Im Trust Center 'Zugriff auf das " & _
+                        "VBA-Projektobjektmodell vertrauen' aktivieren."
+        Case 2465, 2462, 461, 438
+            Debug.Print "  Hinweis: 'Methode oder Datenobjekt nicht gefunden'."
+            Debug.Print "  Haeufigste Ursache: die Gruppierung nach " & GRUPPE_FELD & _
+                        " hat keinen Kopfbereich,"
+            Debug.Print "  oder der Bericht war noch in der Seitenansicht geoeffnet."
+            Debug.Print "  Bericht schliessen, in 'Gruppieren, Sortieren und Summe' den"
+            Debug.Print "  Gruppenkopf einschalten, dann erneut starten."
+        Case 2046
+            Debug.Print "  Hinweis: Bericht laesst sich nicht im Entwurf oeffnen - " & _
+                        "vorher in Access schliessen."
+    End Select
     ' Halbfertigen Entwurf nicht speichern, sonst bleibt der Bericht kaputt zurueck.
     If bOffen Then
         On Error Resume Next
@@ -144,8 +208,8 @@ End Sub
 
 
 ' ==============================================================================
-'  LAUFZEIT: Balken je Datensatz positionieren
-'  Aufruf im Berichtsmodul:  Private Sub Detail_Format(...)  ->  GanttZeichnen Me
+'  LAUFZEIT: Balken je Standort positionieren
+'  Aufruf im Berichtsmodul:  Private Sub GroupHeaderN_Format(...) -> GanttZeichnen Me
 ' ==============================================================================
 Public Sub GanttZeichnen(rpt As Report)
     On Error GoTo ErrHandler
@@ -160,8 +224,20 @@ Public Sub GanttZeichnen(rpt As Report)
     Set cRand = rpt.Controls(PRAEFIX & "BalkenRand")
     Set cAchse = rpt.Controls(PRAEFIX & "Rahmen")
 
-    vStart = FeldWert(rpt, "Projektstart")
-    vEnde = FeldWert(rpt, "Projektende")
+    vStart = FeldWert(rpt, FLD_START)
+    vEnde = FeldWert(rpt, FLD_ENDE)
+
+    ' Beide Werte leer kann fachlich stimmen (Standort ohne Termine) - es ist
+    ' aber auch das Bild, das ein fehlendes gebundenes Steuerelement erzeugt.
+    ' Beim ersten Formatierungslauf einmal ausgeben, damit die Unterscheidung
+    ' im Direktbereich moeglich ist statt am stillen Balken zu raten.
+    If IsNull(vStart) And IsNull(vEnde) Then
+        If Not FeldGebunden(rpt, FLD_START) Then
+            Debug.Print "WARNUNG Gantt: '" & PRAEFIX & "Wert" & FLD_START & _
+                        "' fehlt im Bericht - alle Balken bleiben unsichtbar."
+            Debug.Print "  modGanttStandort.SetupGanttStandort ausfuehren."
+        End If
+    End If
 
     ' Beide Zweige immer vollstaendig setzen - Eigenschaften bleiben im
     ' Berichtslauf sonst vom vorigen Datensatz stehen.
@@ -316,10 +392,31 @@ Private Function QuartalText(i As Long) As String
     End If
 End Function
 
-Private Function FeldWert(rpt As Report, sFeld As String) As Variant
-    ' Liefert Null, wenn das Feld nicht in der Datensatzquelle steckt - sonst
-    ' wuerde ein fehlendes Feld den ganzen Berichtslauf abbrechen.
+Private Function FeldGebunden(rpt As Report, sFeld As String) As Boolean
+    ' Existiert das gebundene Hilfssteuerelement zu sFeld? Trennt "kein Datum
+    ' erfasst" von "Setup nicht gelaufen" - im Bericht sehen beide gleich aus.
+    Dim c As Control
     On Error Resume Next
+    Err.Clear
+    Set c = rpt.Controls(PRAEFIX & "Wert" & sFeld)
+    FeldGebunden = (Err.Number = 0)
+    Err.Clear
+End Function
+
+Private Function FeldWert(rpt As Report, sFeld As String) As Variant
+    ' Zuerst das von BauDatumsfelder angelegte gebundene Steuerelement lesen,
+    ' dann den Feldnamen direkt. Der Umweg ist notwendig: rpt("Projektstart")
+    ' liefert nur Werte fuer Felder, die im Bericht an ein Steuerelement
+    ' gebunden sind - steht das Feld bloss in der Datensatzquelle, gibt es
+    ' Fehler 2465. Liefert Null, wenn beide Wege scheitern, damit ein fehlendes
+    ' Feld nicht den ganzen Berichtslauf abbricht.
+    On Error Resume Next
+
+    Err.Clear
+    FeldWert = rpt(PRAEFIX & "Wert" & sFeld)
+    If Err.Number = 0 Then Exit Function
+
+    Err.Clear
     FeldWert = rpt(sFeld)
     If Err.Number <> 0 Then
         Err.Clear
@@ -331,27 +428,57 @@ End Function
 ' ==============================================================================
 '  AUFBAU DER STEUERELEMENTE
 ' ==============================================================================
-Private Function RahmenHolen(rpt As Report) As Control
+Private Function RahmenHolen(rpt As Report, iSek As Integer) As Control
     ' Nimmt den vorhandenen Rahmen als Geometriequelle oder legt ihn an.
+    ' Liegt er in der falschen Sektion, wird er dort mit gleicher Breite und
+    ' Hoehe neu angelegt - ein Steuerelement laesst sich nicht zwischen
+    ' Sektionen verschieben, und Top waere in der neuen Sektion ohnehin
+    ' bedeutungslos (Top zaehlt ab Sektionsoberkante).
     Dim c As Control
+    Dim lL As Long, lB As Long, lH As Long
+    Dim bNeu As Boolean
+
+    lL = GANTT_LEFT
+    lB = GANTT_BREITE
+    lH = GANTT_HOEHE
 
     On Error Resume Next
     Err.Clear                ' sonst entscheidet ein Altfehler ueber den Zweig
     Set c = rpt.Controls(PRAEFIX & "Rahmen")
     If Err.Number <> 0 Then
         Err.Clear
-        On Error GoTo 0
-        Set c = CreateReportControl(rpt.name, CTL_RECHTECK, acDetail, , "", _
-                                    GANTT_LEFT, GANTT_TOP, GANTT_BREITE, GANTT_HOEHE)
+        bNeu = True
+    ElseIf c.Section <> iSek Then
+        ' Waagrechte Lage und Groesse retten, Rahmen in der Zielsektion neu bauen.
+        lL = c.Left
+        lB = c.Width
+        lH = c.Height
+        DeleteReportControl rpt.name, PRAEFIX & "Rahmen"
+        bNeu = True
+        Debug.Print "  '" & PRAEFIX & "Rahmen' lag in einer anderen Sektion - " & _
+                    "in die Zielsektion uebernommen (Left/Breite/Hoehe bleiben)."
+    End If
+    On Error GoTo 0
+
+    If bNeu Then
+        Set c = CreateReportControl(rpt.name, CTL_RECHTECK, iSek, , "", _
+                                    lL, GANTT_TOP, lB, lH)
         c.name = PRAEFIX & "Rahmen"
-        Debug.Print "  '" & PRAEFIX & "Rahmen' neu angelegt."
         Debug.Print "  Er darf im Entwurf frei verschoben und in der Groesse geaendert"
         Debug.Print "  werden - danach SetupGanttStandort erneut ausfuehren, dann"
         Debug.Print "  richten sich Raster, Beschriftung und Balken neu daran aus."
-        Debug.Print "  Die bisherigen losen Quartalstexte koennen dann geloescht werden."
     Else
-        On Error GoTo 0
         Debug.Print "  '" & PRAEFIX & "Rahmen' vorhanden - Geometrie wird uebernommen."
+    End If
+
+    ' Schmaleren Bestandsrahmen auf die Sollbreite ziehen. Gedeckelt auf
+    ' GANTT_BREITE, damit ein zweiter Lauf nichts weiter aufzieht (Idempotenz).
+    If c.Width < GANTT_BREITE Then
+        lB = c.Width + VERBREITERN
+        If lB > GANTT_BREITE Then lB = GANTT_BREITE
+        c.Width = lB
+        Debug.Print "  Achse verbreitert: " & lB & " Twips (" & _
+                    Format(lB / 567, "0.0") & " cm)."
     End If
 
     c.BackStyle = 1
@@ -360,6 +487,115 @@ Private Function RahmenHolen(rpt As Report) As Control
     c.BorderColor = CLR_GRAU_FG
     Set RahmenHolen = c
 End Function
+
+Private Function ZielSektion(rpt As Report, ByRef sName As String) As Integer
+    ' Sucht den Gruppenkopf der GRUPPE_FELD-Gruppierung. Section(5) ist der Kopf
+    ' von GroupLevel(0), je Ebene zwei weiter (5 Kopf / 6 Fuss / 7 Kopf / ...).
+    ' Liefert -1, wenn es die Gruppierung oder ihren Kopfbereich nicht gibt.
+    Dim n As Integer
+    Dim sQuelle As String
+    Dim iSek As Integer
+    Dim bHatKopf As Boolean
+
+    ZielSektion = -1
+
+    For n = 0 To 9
+        On Error Resume Next
+        Err.Clear
+        sQuelle = rpt.GroupLevel(n).ControlSource
+        If Err.Number <> 0 Then
+            Err.Clear
+            On Error GoTo 0
+            Exit For
+        End If
+        On Error GoTo 0
+        Debug.Print "    GroupLevel(" & n & ") = " & sQuelle
+
+        If StrComp(sQuelle, GRUPPE_FELD, vbTextCompare) = 0 Then
+            iSek = 5 + 2 * n
+
+            ' Existiert der Kopfbereich? Nicht ueber GroupLevel pruefen, sondern
+            ' direkt an der Sektion: ist HeaderSection ausgeschaltet, gibt es
+            ' Section(iSek) nicht und der Zugriff laeuft in Fehler 2462/2465.
+            On Error Resume Next
+            Err.Clear
+            sName = rpt.Section(iSek).name
+            bHatKopf = (Err.Number = 0)
+            Err.Clear
+            On Error GoTo 0
+
+            If Not bHatKopf Then
+                Debug.Print "ABBRUCH: Die Gruppierung nach " & GRUPPE_FELD & _
+                            " hat keinen Kopfbereich (Section " & iSek & " fehlt)."
+                Debug.Print "  In Access unter 'Gruppieren, Sortieren und Summe' bei " & _
+                            GRUPPE_FELD & " den Gruppenkopf einschalten"
+                Debug.Print "  ('mit einem Kopfbereich'), dann erneut starten."
+                Exit Function
+            End If
+
+            If Len(sName) = 0 Then sName = "GroupHeader" & n
+            ZielSektion = iSek
+            Exit Function
+        End If
+    Next n
+
+    Debug.Print "ABBRUCH: Im Bericht gibt es keine Gruppierung nach " & GRUPPE_FELD & "."
+    Debug.Print "  Vorhandene Gruppierungen:"
+    For n = 0 To 9
+        On Error Resume Next
+        Err.Clear
+        sQuelle = rpt.GroupLevel(n).ControlSource
+        If Err.Number <> 0 Then
+            Err.Clear
+            On Error GoTo 0
+            Exit For
+        End If
+        On Error GoTo 0
+        Debug.Print "    GroupLevel(" & n & ") = " & sQuelle
+    Next n
+End Function
+
+Private Sub PapierPruefen(rpt As Report, lL As Long, lB As Long)
+    ' Passt die Achse ueberhaupt aufs Blatt? 18480 Twips sind 32,6 cm - mehr als
+    ' A4 quer (29,7 cm) hergibt. Access schneidet stillschweigend ab bzw. druckt
+    ' den Rest auf eine zweite Seite, und im Entwurf sieht alles richtig aus.
+    ' Nur melden, nicht selbst umstellen: Papierformat und Raender sind eine
+    ' Entscheidung am Bericht, keine Nebenwirkung dieses Setups.
+    On Error Resume Next
+
+    Dim lBreite As Long
+    Dim lNutz As Long
+
+    lBreite = rpt.Width                  ' Entwurfsbreite des Berichts
+    If Err.Number <> 0 Then
+        Err.Clear
+        Exit Sub
+    End If
+
+    lNutz = lL + lB
+    If lBreite > 0 And lNutz > lBreite Then
+        Debug.Print "  WARNUNG: Achse endet bei " & lNutz & " Twips (" & _
+                    Format(lNutz / 567, "0.0") & " cm), der Bericht ist aber nur " & _
+                    Format(lBreite / 567, "0.0") & " cm breit."
+        Debug.Print "  Rechts wird abgeschnitten. Im Bericht die Entwurfsbreite und"
+        Debug.Print "  das Papierformat anpassen (Querformat, ggf. A3), oder"
+        Debug.Print "  ganttRahmen schmaler ziehen und erneut starten."
+    End If
+    Err.Clear
+End Sub
+
+Private Sub SektionshoeheSichern(rpt As Report, iSek As Integer, lT As Long, lH As Long)
+    ' Der Gruppenkopf ist meist niedriger als Achse plus Beschriftung braucht.
+    ' Nur vergroessern, nie verkleinern - sonst zerlegt es ein bestehendes Layout.
+    On Error Resume Next
+    Dim lNoetig As Long
+    lNoetig = lT + lH + 60
+    If rpt.Section(iSek).Height < lNoetig Then
+        rpt.Section(iSek).Height = lNoetig
+        Debug.Print "  Sektionshoehe auf " & lNoetig & " Twips vergroessert."
+    End If
+    Err.Clear
+End Sub
 
 Private Sub AlteElementeLoeschen(rpt As Report)
     ' Loescht alle gantt*-Steuerelemente ausser dem Rahmen. Erst die Namen
@@ -384,36 +620,60 @@ Private Sub AlteElementeLoeschen(rpt As Report)
     If n > 0 Then Debug.Print "  " & n & " Steuerelement(e) aus dem Vorlauf entfernt."
 End Sub
 
-Private Sub BauRaster(rpt As Report, lL As Long, lT As Long, lB As Long, lH As Long)
-    ' Senkrechte Trennlinien zwischen den Quartalen als flache Rechtecke.
+Private Sub BauRaster(rpt As Report, iSek As Integer, lL As Long, lT As Long, _
+                      lB As Long, lH As Long)
+    ' Senkrechte Trennlinien als flache Rechtecke - nur an den Jahresgrenzen
+    ' (i Mod 4 = 0), also zwischen Q4 des einen und Q1 des naechsten Jahres.
+    ' Quartalslinien wurden bewusst herausgenommen: bei 28 Slots war das Raster
+    ' dichter als die Information, die es tragen soll. Die Quartalsteilung
+    ' bleibt ueber die Quartalsziffern im Band darueber lesbar.
     ' Die Achsengrenzen 0 und Q_ANZAHL liefert der Rahmen selbst.
     Dim c As Control
     Dim i As Long
 
-    For i = 1 To Q_ANZAHL - 1
-        Set c = CreateReportControl(rpt.name, CTL_RECHTECK, acDetail, , "", _
+    For i = 4 To Q_ANZAHL - 1 Step 4
+        Set c = CreateReportControl(rpt.name, CTL_RECHTECK, iSek, , "", _
                                     XPos(lL, lB, i), lT, GRID_BREITE, lH)
         c.name = PRAEFIX & "Grid" & Format(i, "00")
         c.BackStyle = 1
         c.BorderStyle = 0
-        If i Mod 4 = 0 Then
-            c.BackColor = CLR_GRAU_FG      ' Jahresgrenze
-        Else
-            c.BackColor = CLR_WEISS        ' Quartalsgrenze
-        End If
+        c.BackColor = CLR_GRAU_FG
     Next i
 End Sub
 
-Private Sub BauBeschriftung(rpt As Report, lL As Long, lT As Long, lB As Long, lH As Long)
-    ' Zwei Baender oberhalb der Achse: Jahre gross, Quartale klein.
-    ' Bei 28 Slots ist fuer "Q1/26" im Slot kein Platz, deshalb steht das Jahr
-    ' im Band darueber und im Slot nur die Quartalsziffer.
+Private Sub BauBeschriftung(rpt As Report, iSek As Integer, lL As Long, lT As Long, _
+                            lB As Long, lH As Long)
+    ' Zwei Baender oberhalb der Achse: Jahre gross, Quartale klein. Fuer "Q1/26"
+    ' ist im Slot kein Platz, deshalb steht das Jahr im Band darueber und im
+    ' Slot nur die Quartalsziffer.
+    ' Ist ein Slot zu schmal fuer eine Ziffer, entfallen die Quartalsziffern
+    ' ganz - dann bleibt das Raster als Quartalsteilung und nur die Jahre sind
+    ' beschriftet. Unlesbar gequetschte Ziffern sind schlechter als keine.
     Dim c As Control
     Dim i As Long, j As Long
     Dim lTopQ As Long, lTopJ As Long
+    Dim lSlot As Long, lJahr As Long
+    Dim bQuartale As Boolean
 
-    lTopQ = lT - QUARTAL_HOEHE
-    lTopJ = lTopQ - JAHR_HOEHE
+    lSlot = XPos(lL, lB, 1) - XPos(lL, lB, 0)
+    lJahr = XPos(lL, lB, 4) - XPos(lL, lB, 0)
+    bQuartale = (lSlot >= MIN_LBL_QUARTAL)
+
+    If bQuartale Then
+        lTopQ = lT - QUARTAL_HOEHE
+        lTopJ = lTopQ - JAHR_HOEHE
+    Else
+        ' Ohne Quartalsband rutschen die Jahre direkt an die Achse.
+        lTopQ = lT
+        lTopJ = lT - JAHR_HOEHE
+        Debug.Print "  Hinweis: " & lSlot & " Twips je Quartal - zu schmal fuer die " & _
+                    "Quartalsziffern, nur die Jahre werden beschriftet."
+        Debug.Print "  Die Ziffern sind nicht verloren, sie werden unterdrueckt: ab " & _
+                    (MIN_LBL_QUARTAL * Q_ANZAHL) & " Twips Achsenbreite (" & _
+                    Format(MIN_LBL_QUARTAL * Q_ANZAHL / 567, "0.0") & " cm) kommen sie"
+        Debug.Print "  von selbst zurueck. ganttRahmen breiter ziehen und erneut starten."
+    End If
+
     If lTopJ < 0 Then
         ' Zu wenig Luft oberhalb der Achse - Baender unter die Achse legen,
         ' statt sie am oberen Abschnittsrand uebereinanderzuschieben.
@@ -424,19 +684,33 @@ Private Sub BauBeschriftung(rpt As Report, lL As Long, lT As Long, lB As Long, l
     End If
 
     For j = 0 To ACHSE_JAHRE - 1
-        Set c = CreateReportControl(rpt.name, CTL_LABEL, acDetail, , "", _
+        Set c = CreateReportControl(rpt.name, CTL_LABEL, iSek, , "", _
                                     XPos(lL, lB, j * 4), lTopJ, _
                                     XPos(lL, lB, (j + 1) * 4) - XPos(lL, lB, j * 4), JAHR_HOEHE)
         c.name = PRAEFIX & "LblJahr" & (ACHSE_JAHR_START + j)
-        c.Caption = CStr(ACHSE_JAHR_START + j)
-        c.FontSize = 8
         c.FontBold = True
         c.TextAlign = 2
         c.ForeColor = CLR_GRAU_FG
+        ' Vierstellige Jahreszahl oder zweistellig, je nachdem was hineinpasst.
+        If lJahr >= MIN_LBL_JAHR4 Then
+            c.Caption = CStr(ACHSE_JAHR_START + j)
+            c.FontSize = 8
+        Else
+            c.Caption = "'" & Format((ACHSE_JAHR_START + j) Mod 100, "00")
+            c.FontSize = 7
+        End If
+        ' Breite nach dem Setzen der Schrift noch einmal festnageln - Access
+        ' zieht Bezeichnungsfelder beim Zuweisen von Caption/FontSize gern auf
+        ' die Textbreite zusammen, dann sitzt die Zentrierung nicht mehr im Slot.
+        c.Left = XPos(lL, lB, j * 4)
+        c.Width = lJahr
+        c.Height = JAHR_HOEHE
     Next j
 
+    If Not bQuartale Then Exit Sub
+
     For i = 0 To Q_ANZAHL - 1
-        Set c = CreateReportControl(rpt.name, CTL_LABEL, acDetail, , "", _
+        Set c = CreateReportControl(rpt.name, CTL_LABEL, iSek, , "", _
                                     XPos(lL, lB, i), lTopQ, _
                                     XPos(lL, lB, i + 1) - XPos(lL, lB, i), QUARTAL_HOEHE)
         c.name = PRAEFIX & "LblQ" & Format(i, "00")
@@ -444,10 +718,38 @@ Private Sub BauBeschriftung(rpt As Report, lL As Long, lT As Long, lB As Long, l
         c.FontSize = 6
         c.TextAlign = 2
         c.ForeColor = CLR_GRAU_FG
+        c.Left = XPos(lL, lB, i)
+        c.Width = XPos(lL, lB, i + 1) - XPos(lL, lB, i)
+        c.Height = QUARTAL_HOEHE
     Next i
 End Sub
 
-Private Sub BauBalken(rpt As Report, lL As Long, lT As Long, lB As Long, lH As Long)
+Private Sub BauDatumsfelder(rpt As Report, iSek As Integer, lL As Long, lT As Long)
+    ' Zwei unsichtbare, an Projektstart/Projektende gebundene Textfelder.
+    ' Ohne sie gibt rpt("Projektstart") Fehler 2465, GanttZeichnen bekommt Null
+    ' und laesst den Balken auf dem Startwert stehen - der Balken sah dann auf
+    ' jeder Seite gleich aus. Sie muessen in derselben Sektion liegen wie der
+    ' Balken, damit sie beim Formatieren des Gruppenkopfs schon Werte tragen.
+    Dim c As Control
+    Dim v As Variant
+    Dim i As Long
+
+    For i = 0 To 1
+        If i = 0 Then v = FLD_START Else v = FLD_ENDE
+
+        Set c = CreateReportControl(rpt.name, CTL_TEXTFELD, iSek, , CStr(v), _
+                                    lL, lT, 500, 200)
+        c.name = PRAEFIX & "Wert" & CStr(v)
+        c.ControlSource = CStr(v)
+        c.Visible = False
+    Next i
+
+    Debug.Print "  Datumsfelder gebunden: " & PRAEFIX & "Wert" & FLD_START & _
+                ", " & PRAEFIX & "Wert" & FLD_ENDE & " (unsichtbar)"
+End Sub
+
+Private Sub BauBalken(rpt As Report, iSek As Integer, lL As Long, lT As Long, _
+                      lB As Long, lH As Long)
     ' Fuellung plus duenner Rand darueber. Left und Width sind hier nur
     ' Startwerte - GanttZeichnen setzt sie je Datensatz neu.
     Dim c As Control
@@ -460,14 +762,14 @@ Private Sub BauBalken(rpt As Report, lL As Long, lT As Long, lB As Long, lH As L
         lHoehe = lH
     End If
 
-    Set c = CreateReportControl(rpt.name, CTL_RECHTECK, acDetail, , "", _
+    Set c = CreateReportControl(rpt.name, CTL_RECHTECK, iSek, , "", _
                                 XPos(lL, lB, 0), lTop, XPos(lL, lB, 1) - XPos(lL, lB, 0), lHoehe)
     c.name = PRAEFIX & "Balken"
     c.BackStyle = 1
     c.BackColor = CLR_BALKEN
     c.BorderStyle = 0
 
-    Set c = CreateReportControl(rpt.name, CTL_RECHTECK, acDetail, , "", _
+    Set c = CreateReportControl(rpt.name, CTL_RECHTECK, iSek, , "", _
                                 XPos(lL, lB, 0), lTop, XPos(lL, lB, 1) - XPos(lL, lB, 0), lHoehe)
     c.name = PRAEFIX & "BalkenRand"
     c.BackStyle = 0
@@ -479,42 +781,57 @@ End Sub
 ' ==============================================================================
 '  BERICHTSMODUL
 ' ==============================================================================
-Private Sub ModulAufrufSicherstellen(rpt As Report)
-    ' Haengt Detail_Format mit dem Aufruf von GanttZeichnen an. Existiert dort
-    ' schon ein Detail_Format, wird nichts angefasst - ein Eingriff in einen
-    ' fremden Handler waere nicht verlaesslich wiederholbar.
+Private Sub ModulAufrufSicherstellen(rpt As Report, iSek As Integer, sSek As String)
+    ' Haengt <Sektion>_Format mit dem Aufruf von GanttZeichnen an. Ein von einem
+    ' frueheren Lauf erzeugter Handler an einer anderen Sektion wird vorher
+    ' entfernt (Erkennung ueber MARKE) - handgeschriebener Code bleibt stehen,
+    ' ein Eingriff in einen fremden Handler waere nicht verlaesslich wiederholbar.
     On Error GoTo ErrHandler
 
     Dim md As Object
     Dim sCode As String
+    Dim sSoll As String
     Dim nl As String
 
     nl = vbCrLf
+    sSoll = "Sub " & sSek & "_Format"
     rpt.HasModule = True
     Set md = rpt.Module
 
+    ' Ohne das feuert Access das Format-Ereignis nicht - Code allein im Modul
+    ' genuegt nicht, die Sektion muss auch darauf verweisen.
+    rpt.Section(iSek).OnFormat = "[Event Procedure]"
+
+    AltenAufrufEntfernen md, sSoll
+
+    sCode = ""
     If md.CountOfLines > 0 Then sCode = md.Lines(1, md.CountOfLines)
 
     If InStr(1, sCode, "GanttZeichnen", vbTextCompare) > 0 Then
-        Debug.Print "  Berichtsmodul ruft GanttZeichnen bereits auf."
+        If InStr(1, sCode, sSoll, vbTextCompare) > 0 Then
+            Debug.Print "  Berichtsmodul ruft GanttZeichnen bereits in " & sSek & "_Format auf."
+        Else
+            Debug.Print "  ACHTUNG: 'GanttZeichnen Me' steht in einem anderen Handler."
+            Debug.Print "  Diesen Aufruf von Hand nach " & sSek & "_Format verschieben."
+        End If
         Exit Sub
     End If
 
-    If InStr(1, sCode, "Sub Detail_Format", vbTextCompare) > 0 Then
-        Debug.Print "  ACHTUNG: Im Bericht existiert schon ein Detail_Format."
+    If InStr(1, sCode, sSoll, vbTextCompare) > 0 Then
+        Debug.Print "  ACHTUNG: Im Bericht existiert schon ein " & sSek & "_Format."
         Debug.Print "  Dort bitte von Hand diese Zeile ergaenzen:"
         Debug.Print "      GanttZeichnen Me"
         Exit Sub
     End If
 
-    sCode = "Private Sub Detail_Format(Cancel As Integer, FormatCount As Integer)" & nl & _
-            "    ' Zeitbalken positionieren - Logik liegt in modGanttStandort." & nl & _
+    sCode = "Private Sub " & sSek & "_Format(Cancel As Integer, FormatCount As Integer)" & nl & _
+            "    ' Zeitbalken - " & MARKE & ", nicht von Hand aendern." & nl & _
             "    GanttZeichnen Me" & nl & _
             "End Sub"
     ' Ans Modulende anhaengen - eine feste Zeilennummer waere unsicher, weil je
     ' nach Access-Einstellung "Option Explicit" schon in Zeile 2 steht.
     md.InsertLines md.CountOfLines + 1, sCode
-    Debug.Print "  Detail_Format mit 'GanttZeichnen Me' angelegt."
+    Debug.Print "  " & sSek & "_Format mit 'GanttZeichnen Me' angelegt."
     Exit Sub
 
 ErrHandler:
@@ -523,9 +840,43 @@ ErrHandler:
     Debug.Print "  Err.Description: " & Err.Description
     Debug.Print "  Err.Source:      " & Err.Source
     Debug.Print "  Ersatzweise im Berichtsmodul von Hand anlegen:"
-    Debug.Print "      Private Sub Detail_Format(Cancel As Integer, FormatCount As Integer)"
+    Debug.Print "      Private Sub " & sSek & "_Format(Cancel As Integer, FormatCount As Integer)"
     Debug.Print "          GanttZeichnen Me"
     Debug.Print "      End Sub"
+End Sub
+
+Private Sub AltenAufrufEntfernen(md As Object, sSoll As String)
+    ' Entfernt einen selbst erzeugten Format-Handler, der nicht mehr zur
+    ' Zielsektion passt. Nur der exakte vierzeilige Block wird geloescht:
+    ' Sub-Kopf, Kommentar mit MARKE, Aufruf, End Sub. Passt die Form nicht,
+    ' bleibt alles stehen und der Fall wird nur gemeldet.
+    On Error GoTo ErrHandler
+
+    Dim i As Long
+    Dim sKopf As String, sEnde As String
+
+    For i = 2 To md.CountOfLines - 2
+        If InStr(1, md.Lines(i, 1), MARKE, vbTextCompare) > 0 Then
+            sKopf = md.Lines(i - 1, 1)
+            sEnde = Trim$(md.Lines(i + 2, 1))
+            If InStr(1, sKopf, sSoll, vbTextCompare) > 0 Then Exit Sub   ' passt schon
+            If InStr(1, sKopf, "Sub ", vbTextCompare) > 0 And _
+               StrComp(sEnde, "End Sub", vbTextCompare) = 0 Then
+                md.DeleteLines i - 1, 4
+                Debug.Print "  Alten Handler aus dem Vorlauf entfernt: " & Trim$(sKopf)
+            Else
+                Debug.Print "  ACHTUNG: Handler mit der Marke gefunden, aber nicht in der"
+                Debug.Print "  erwarteten Form - bitte von Hand pruefen: " & Trim$(sKopf)
+            End If
+            Exit Sub
+        End If
+    Next i
+    Exit Sub
+
+ErrHandler:
+    Debug.Print "FEHLER in AltenAufrufEntfernen"
+    Debug.Print "  Err.Number:      " & Err.Number
+    Debug.Print "  Err.Description: " & Err.Description
 End Sub
 
 
@@ -550,12 +901,31 @@ Private Sub BerichteAuflisten()
 End Sub
 
 Private Function FeldExistiert(sTabelle As String, sFeld As String) As Boolean
+    ' Bewusst ueber die Feldauflistung statt ueber "Zugriff versuchen und Fehler
+    ' abfangen": ein Fehler aus einer anderen Ursache (Tabelle gesperrt, Backend
+    ' nicht erreichbar) waere sonst als "Feld fehlt" gemeldet worden und haette
+    ' die echte Ursache verdeckt.
+    Dim db As DAO.Database
+    Dim td As DAO.TableDef
     Dim f As DAO.Field
-    On Error Resume Next
-    Err.Clear                ' sonst entscheidet ein Altfehler ueber das Ergebnis
-    Set f = CurrentDb().TableDefs(sTabelle).Fields(sFeld)
-    FeldExistiert = (Err.Number = 0)
-    Err.Clear
+
+    On Error GoTo ErrHandler
+    ' db in einer Variablen halten: CurrentDb() liefert jedes Mal ein neues
+    ' temporaeres Database-Objekt. Wird es nicht referenziert gehalten, raeumt
+    ' VBA es waehrend der Schleife ab und td zeigt ins Leere -> Fehler 3420.
+    Set db = CurrentDb()
+    Set td = db.TableDefs(sTabelle)
+    For Each f In td.Fields
+        If StrComp(f.name, sFeld, vbTextCompare) = 0 Then
+            FeldExistiert = True
+            Exit Function
+        End If
+    Next f
+    Exit Function
+
+ErrHandler:
+    Debug.Print "  WARNUNG: " & sTabelle & " nicht lesbar (" & Err.Number & " " & _
+                Err.Description & ")"
 End Function
 
 Private Sub DatenquellePruefen()
@@ -563,6 +933,7 @@ Private Sub DatenquellePruefen()
     ' dann fehlt der Pull (modGitSync.ImportAll) nach der Abfrageaenderung.
     On Error Resume Next
 
+    Dim db As DAO.Database
     Dim qd As DAO.QueryDef
     Dim f As DAO.Field
     Dim sQ As String
@@ -570,7 +941,9 @@ Private Sub DatenquellePruefen()
 
     sQ = "Standortbezogen Budgets und Ma" & U("ss") & "nahmen"
     Err.Clear
-    Set qd = CurrentDb().QueryDefs(sQ)
+    ' db festhalten - siehe Kommentar in FeldExistiert (Fehler 3420).
+    Set db = CurrentDb()
+    Set qd = db.QueryDefs(sQ)
     If Err.Number <> 0 Then
         Err.Clear
         Debug.Print "  WARNUNG: Abfrage '" & sQ & "' nicht gefunden."

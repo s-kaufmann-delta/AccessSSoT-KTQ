@@ -1,3 +1,4 @@
+Attribute VB_Name = "modSetupStatus2"
 Option Compare Database
 Option Explicit
 

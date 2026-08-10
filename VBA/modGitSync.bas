@@ -296,6 +296,7 @@ Private Function ImportVBAModules() As String
     Dim log As String
     Dim ext As String
     Dim codeStr As String
+    Dim vbName As String
 
     Set fso = CreateObject("Scripting.FileSystemObject")
     Set folder = fso.GetFolder(BasePath() & "VBA")
@@ -309,16 +310,50 @@ Private Function ImportVBAModules() As String
             If modName = "modGitSync" Then
                 log = log & "  SKIP (aktiv): " & modName & vbCrLf
             Else
+                ' Nur die Existenzpruefung braucht Resume Next. Jeder Zweig
+                ' darunter stellt die Fehlerbehandlung selbst wieder scharf,
+                ' damit kein echter Importfehler stillschweigend durchrutscht.
+                Set existingComp = Nothing
                 On Error Resume Next
+                Err.Clear
                 Set existingComp = proj.VBComponents(modName)
-                If Err.Number = 0 Then
+                If Err.Number = 0 And Not existingComp Is Nothing Then
                     If existingComp.Type = 100 Then
-                        ' Form-/Report-Modul: Code in-place ersetzen
-                        existingComp.CodeModule.DeleteLines 1, existingComp.CodeModule.CountOfLines
-                        codeStr = ReadModuleCode(file.path)
-                        existingComp.CodeModule.InsertLines 1, codeStr
-                        log = log & "  U: " & modName & vbCrLf
+                        ' Form-/Report-Modul: Code in-place ersetzen.
+                        ' Vorher pruefen, dass die Datei wirklich zu diesem Modul
+                        ' gehoert: Form_sfrm_Massnahme_Vergabe.cls enthielt den
+                        ' Code der Eingabemaske und hat beim Import das echte
+                        ' Unterformular ueberschrieben - der Compilerfehler zeigte
+                        ' dann auf eine Prozedur, die dort nie hingehoerte.
+                        vbName = VBNameAusDatei(file.path)
+                        If Len(vbName) > 0 And StrComp(vbName, modName, vbTextCompare) <> 0 Then
+                            log = log & "  SKIP (VB_Name '" & vbName & "' passt nicht zu '" & _
+                                        modName & "'): " & file.name & vbCrLf
+                        Else
+                            ' Fehlerbehandlung hier scharf stellen: das
+                            ' "On Error Resume Next" der Existenzpruefung galt
+                            ' bisher weiter. Schlug DeleteLines fehl, wurde das
+                            ' verschluckt und InsertLines haengte den Code an den
+                            ' bestehenden an - das Formularmodul verdoppelte sich
+                            ' bei jedem Pull ("Mehrdeutiger Name").
+                            On Error GoTo 0
+                            codeStr = ReadModuleCode(file.path)
+                            If existingComp.CodeModule.CountOfLines > 0 Then
+                                existingComp.CodeModule.DeleteLines 1, _
+                                    existingComp.CodeModule.CountOfLines
+                            End If
+                            If existingComp.CodeModule.CountOfLines > 0 Then
+                                ' Leeren hat nicht gegriffen - nicht anhaengen,
+                                ' sonst steht der Code danach doppelt drin.
+                                log = log & "  SKIP (Modul liess sich nicht leeren, " & _
+                                            "Formular geoeffnet?): " & modName & vbCrLf
+                            Else
+                                existingComp.CodeModule.InsertLines 1, codeStr
+                                log = log & "  U: " & modName & vbCrLf
+                            End If
+                        End If
                     Else
+                        On Error GoTo 0
                         proj.VBComponents.Remove existingComp
                         proj.VBComponents.Import file.path
                         log = log & "  R: " & modName & vbCrLf
@@ -328,9 +363,11 @@ Private Function ImportVBAModules() As String
                     ' wuerde ein freistehendes Klassenmodul anlegen, das spaeter mit
                     ' dem echten Formularmodul kollidiert - deshalb ueberspringen.
                     Err.Clear
+                    On Error GoTo 0
                     log = log & "  SKIP (Objekt fehlt): " & modName & vbCrLf
                 Else
                     Err.Clear
+                    On Error GoTo 0
                     proj.VBComponents.Import file.path
                     log = log & "  N: " & modName & vbCrLf
                 End If
@@ -344,6 +381,38 @@ Private Function ImportVBAModules() As String
 End Function
 
 ' ─── HILFSFUNKTIONEN ──────────────────────────────────────────────────────────
+
+Private Function VBNameAusDatei(fPath As String) As String
+    ' Liest 'Attribute VB_Name = "..."' aus dem Dateikopf. Liefert "", wenn die
+    ' Zeile fehlt - dann kann der Name nicht geprueft werden und der Aufrufer
+    ' verlaesst sich wie bisher auf den Dateinamen.
+    Dim iFile As Integer
+    Dim line As String
+    Dim trimmed As String
+    Dim p As Long
+    Dim n As Long
+
+    On Error GoTo Fertig
+    iFile = FreeFile
+    Open fPath For Input As #iFile
+    Do While Not EOF(iFile) And n < 20      ' der Kopf steht immer ganz oben
+        Line Input #iFile, line
+        n = n + 1
+        trimmed = Trim(line)
+        If UCase(Left(trimmed, 17)) = "ATTRIBUTE VB_NAME" Then
+            p = InStr(trimmed, """")
+            If p > 0 Then
+                trimmed = Mid(trimmed, p + 1)
+                p = InStr(trimmed, """")
+                If p > 1 Then VBNameAusDatei = Left(trimmed, p - 1)
+            End If
+            Exit Do
+        End If
+    Loop
+
+Fertig:
+    If iFile > 0 Then Close #iFile
+End Function
 
 Private Function ReadModuleCode(fPath As String) As String
     ' Liest eine .cls/.bas-Datei und liefert nur den Code ohne VBE-Dateikopf.
