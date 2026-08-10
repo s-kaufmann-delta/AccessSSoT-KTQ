@@ -1,0 +1,3 @@
+SELECT * FROM [RV-Abruf Grundlagendarstellung]
+WHERE Trim(Nz(Dienstleistung,""))="" And [Maﬂnahme_Priorisierung_PS+BD6] Is Not Null
+ORDER BY Programmname, Region, [TypStandortname];

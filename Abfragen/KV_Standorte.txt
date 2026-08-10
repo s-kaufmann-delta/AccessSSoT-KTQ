@@ -1,0 +1,6 @@
+SELECT Trim(s.[TypStandortname]) AS TypStandortname, First(s.Programmname) AS Programmname, First(s.Region) AS Region, First(Trim(Nz(s.Sortierungsnummer_Region,""))) AS Sortierungsnummer_Region
+FROM 00_Standortbezeichnung AS s
+WHERE s.[TypStandortname] Is Not Null
+    AND Trim(s.[TypStandortname]) <> ""
+GROUP BY Trim(s.[TypStandortname]);
+

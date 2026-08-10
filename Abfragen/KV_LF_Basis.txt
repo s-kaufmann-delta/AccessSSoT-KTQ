@@ -1,0 +1,5 @@
+SELECT z.ANGVVATS_ID, Max(z.Pruefdatum) AS Letzte_Pruefung, Sum(Nz(z.PB01_24GeprueftRechnungAnweisungSumme,0)) AS Kum_Geprueft_PB01_24, Sum(Nz(z.PB01_24AnweisungZahlungSumme,0)) AS Kum_Bezahlt_PB01_24
+FROM [Valorisierung RG_RGDB_ANW] AS z
+WHERE z.ANGVVATS_ID Is Not Null
+GROUP BY z.ANGVVATS_ID;
+

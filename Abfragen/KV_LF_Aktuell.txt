@@ -1,0 +1,4 @@
+SELECT b.ANGVVATS_ID, b.Letzte_Pruefung, b.Kum_Geprueft_PB01_24, b.Kum_Bezahlt_PB01_24, Max(Nz(r.Leistungsfortschritt_Prozent,0)) AS Leistungsfortschritt
+FROM KV_LF_Basis AS b LEFT JOIN [Valorisierung RG_RGDB_ANW] AS r ON (b.Letzte_Pruefung = r.Pruefdatum) AND (b.ANGVVATS_ID = r.ANGVVATS_ID)
+GROUP BY b.ANGVVATS_ID, b.Letzte_Pruefung, b.Kum_Geprueft_PB01_24, b.Kum_Bezahlt_PB01_24;
+

@@ -1,0 +1,6 @@
+SELECT m.ID AS Massnahme_ID, Trim(m.[TypStandortname]) AS TypStandortname, m.[Maßnahme_Maßnahme], Sum(Nz(mv.Anteil_Prozent,0)) AS Anteil_Summe
+FROM 01_Maßnahmenliste AS m INNER JOIN 04_Massnahme_Vergabe AS mv ON m.ID = mv.Massnahme_ID
+GROUP BY m.ID, Trim(m.[TypStandortname]), m.[Maßnahme_Maßnahme]
+HAVING Sum(Nz(mv.Anteil_Prozent,0)) > 100
+ORDER BY Sum(Nz(mv.Anteil_Prozent,0)) DESC;
+

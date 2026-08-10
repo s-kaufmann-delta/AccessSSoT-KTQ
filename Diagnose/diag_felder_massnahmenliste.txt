@@ -1,0 +1,97 @@
+=== Feldnamen 01_Maﬂnahmenliste ===
+Datum: 06.08.2026 14:37:09
+Anzahl Felder: 23
+
+Name wird in > < eingefasst, damit fuehrende/haengende
+Leerzeichen sichtbar werden. Bei Sonderzeichen folgen die
+Zeichencodes, damit Umlaut vs. ae unterscheidbar ist.
+'gefuellt' zeigt, in wie vielen Datensaetzen ueberhaupt ein
+Wert steht - 0 bedeutet: Feld existiert, ist aber leer.
+
+Datensaetze in der Tabelle: 672
+
+>ID<
+    Typ: 4   Size: 4
+    gefuellt: 672 von 672
+>Zust‰ndigkeit<
+    Typ: 10   Size: 255
+    Sonderzeichen:  Pos 5: '‰' = Chr(228)
+    gefuellt: 672 von 672
+>Maﬂnahme_Chronologisch<
+    Typ: 4   Size: 4
+    Sonderzeichen:  Pos 3: 'ﬂ' = Chr(223)
+    gefuellt: 672 von 672
+>TypStandortname<
+    Typ: 10   Size: 255
+    gefuellt: 672 von 672
+>Priorisierung_Anmerkung<
+    Typ: 10   Size: 255
+    gefuellt: 26 von 672
+>Maﬂnahme_Priorisierung_PS+BD6<
+    Typ: 10   Size: 255
+    Sonderzeichen:  Pos 3: 'ﬂ' = Chr(223)
+    gefuellt: 672 von 672
+>Maﬂnahme_Priorisierung_BD6+GS3<
+    Typ: 10   Size: 255
+    Sonderzeichen:  Pos 3: 'ﬂ' = Chr(223)
+    gefuellt: 107 von 672
+>Maﬂnahme_CAPEX_PreCheck_BD6<
+    Typ: 10   Size: 255
+    Sonderzeichen:  Pos 3: 'ﬂ' = Chr(223)
+    gefuellt: 672 von 672
+>Maﬂnahme_CAPEX_GS3<
+    Typ: 10   Size: 255
+    Sonderzeichen:  Pos 3: 'ﬂ' = Chr(223)
+    gefuellt: 0 von 672
+>Maﬂnahme_Gewerk<
+    Typ: 10   Size: 255
+    Sonderzeichen:  Pos 3: 'ﬂ' = Chr(223)
+    gefuellt: 245 von 672
+>Maﬂnahme_Themengruppe<
+    Typ: 10   Size: 255
+    Sonderzeichen:  Pos 3: 'ﬂ' = Chr(223)
+    gefuellt: 602 von 672
+>Maﬂnahme_Maﬂnahme<
+    Typ: 10   Size: 255
+    Sonderzeichen:  Pos 3: 'ﬂ' = Chr(223)  Pos 12: 'ﬂ' = Chr(223)
+    gefuellt: 670 von 672
+>Maﬂnahme_Menge<
+    Typ: 10   Size: 255
+    Sonderzeichen:  Pos 3: 'ﬂ' = Chr(223)
+    gefuellt: 635 von 672
+>Maﬂnahme_Einheit<
+    Typ: 10   Size: 255
+    Sonderzeichen:  Pos 3: 'ﬂ' = Chr(223)
+    gefuellt: 608 von 672
+>Maﬂnahme_EHP<
+    Typ: 5   Size: 8
+    Sonderzeichen:  Pos 3: 'ﬂ' = Chr(223)
+    gefuellt: 632 von 672
+>Menge_Qualit‰t<
+    Typ: 10   Size: 255
+    Sonderzeichen:  Pos 13: '‰' = Chr(228)
+    gefuellt: 643 von 672
+>Maﬂnahme_PP-PS<
+    Typ: 7   Size: 8
+    Sonderzeichen:  Pos 3: 'ﬂ' = Chr(223)
+    gefuellt: 526 von 672
+>Maﬂnahme_PP-BD6<
+    Typ: 7   Size: 8
+    Sonderzeichen:  Pos 3: 'ﬂ' = Chr(223)
+    gefuellt: 526 von 672
+>ProjektrisikoProzentsatz<
+    Typ: 20   Size: 16
+    gefuellt: 662 von 672
+>Projektrisiko<
+    Typ: 7   Size: 8
+    gefuellt: 526 von 672
+>Maﬂnahme_PPBD6_Projektrisiko<
+    Typ: 7   Size: 8
+    Sonderzeichen:  Pos 3: 'ﬂ' = Chr(223)
+    gefuellt: 526 von 672
+>Dienstleistung<
+    Typ: 10   Size: 255
+    gefuellt: 38 von 672
+>AnmerkungQualitaet<
+    Typ: 10   Size: 255
+    gefuellt: 23 von 672

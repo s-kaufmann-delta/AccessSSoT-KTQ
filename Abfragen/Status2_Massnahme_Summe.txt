@@ -1,0 +1,4 @@
+SELECT z.Massnahme_ID, Count(*) AS Status2_Anzahl, Sum(Nz(z.Menge,0)*Nz(z.PB01_24_EHP,0)) AS PP_Status2_Wert, Sum(Nz(z.PB01_24_Nebenkosten,0)) AS Nebenkosten_Status2_Wert, Sum(Nz(z.Menge,0)*Nz(z.PB01_24_EHP,0)+Nz(z.PB01_24_Nebenkosten,0)) AS Summe_Status2_Wert
+FROM [01a_MassnahmenlisteStatus2] AS z
+WHERE z.Massnahme_ID Is Not Null
+GROUP BY z.Massnahme_ID;

@@ -2,8 +2,6 @@ SELECT
     [00_Standortbezeichnung].[Programmname],
     [00_Standortbezeichnung].[Region],
     [Standortbezogen Budgets und Reserven].TypStandortname,
-    [Standortbezogen Budgets und Reserven].GrobeBaukosten AS GrobeBaukostenFIX,
-    [Standortbezogen Budgets und Reserven].StandortRisiko AS StandortRisikoFIX,
     [Standortbezogen Budgets und Reserven].StandortOEBAPlusHonorar,
     [Standortbezogen Budgets und Reserven].GutachtenHonorar,
     [Standortbezogen Budgets und Reserven].BauKGHonorar,
@@ -20,12 +18,19 @@ SELECT
     [Standortbezogen Budgets und Reserven].BauherrenReserve,
     [Standortbezogen Maßnahmen_StandortRisiko].[Maßnahme_PP-BD6],
     [Standortbezogen Maßnahmen_StandortRisiko].StandortRisiko,
-    [Standortbezogen Maßnahmen_StandortRisiko].Massnahme_PPBD6_StandortRisiko
+    [Standortbezogen Maßnahmen_StandortRisiko].Massnahme_PPBD6_StandortRisiko,
+    (Nz([Standortbezogen Budgets und Reserven].BudgetStandortbezogen,0)
+        - Nz([Standortbezogen Budgets und Reserven].StandortHonorare,0)
+        - Nz([Standortbezogen Maßnahmen_StandortRisiko].Massnahme_PPBD6_StandortRisiko,0)) AS StandortReserve_Berechnet,
+    [00_Standortdaten].Projektstart,
+    [00_Standortdaten].Projektende
 FROM
-    [Standortbezogen Budgets und Reserven]
+    ([Standortbezogen Budgets und Reserven]
     RIGHT JOIN (
         [00_Standortbezeichnung]
         LEFT JOIN [Standortbezogen Maßnahmen_StandortRisiko]
             ON [00_Standortbezeichnung].TypStandortname = [Standortbezogen Maßnahmen_StandortRisiko].TypStandortname
     )
-    ON [Standortbezogen Budgets und Reserven].TypStandortname = [00_Standortbezeichnung].TypStandortname;
+    ON [Standortbezogen Budgets und Reserven].TypStandortname = [00_Standortbezeichnung].TypStandortname)
+    LEFT JOIN 00_Standortdaten
+        ON [00_Standortbezeichnung].TypStandortname = [00_Standortdaten].TypStandortname;

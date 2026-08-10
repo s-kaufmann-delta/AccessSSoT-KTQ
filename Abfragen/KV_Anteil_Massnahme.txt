@@ -1,0 +1,4 @@
+SELECT mv.Massnahme_ID, Sum(Nz(mv.Anteil_Prozent,0)) AS Anteil_Summe
+FROM 04_Massnahme_Vergabe AS mv
+GROUP BY mv.Massnahme_ID;
+

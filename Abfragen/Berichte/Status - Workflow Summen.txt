@@ -1,0 +1,5 @@
+SELECT b.Schritt_Nr, First(b.Schritt_Text) AS Schritt_Text, First(Switch(b.Schritt_Nr=1,"VV",b.Schritt_Nr=2,"AG",b.Schritt_Nr=3,"Auftrag",b.Schritt_Nr=4,"Prüfung",b.Schritt_Nr=5,"RGDB",b.Schritt_Nr=6,"Bezahlt")) AS Schritt_Kurz, First(IIf(b.Schritt_Nr<=3,"Vergabe","Rechnung")) AS Ebene, Count(*) AS Anzahl, Sum(Nz(b.Betrag_Aktuell,0)) AS Summe_EUR, Sum(IIf(b.Ampel_Rang=1,1,0)) AS Anzahl_Rot, Sum(IIf(b.Ampel_Rang=2,1,0)) AS Anzahl_Gelb, Sum(IIf(b.Ampel_Rang=3,1,0)) AS Anzahl_Gruen, Sum(IIf(b.Ampel_Rang>=4,1,0)) AS Anzahl_Neutral, Sum(IIf(b.Ampel_Rang=1,Nz(b.Betrag_Aktuell,0),0)) AS Summe_Rot
+FROM [Status - Workflow Basis] AS b
+WHERE b.Schritt_Nr>=1
+GROUP BY b.Schritt_Nr
+ORDER BY b.Schritt_Nr;

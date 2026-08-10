@@ -1,0 +1,6 @@
+SELECT v.ANGVVATS_ID, Trim(v.TypStandortname) AS TypStandortname, v.GewerkecodeELAK, v.Kostengruppe, v.[Leistung-Projekt], Nz(v.PB01_24GesamtAuftragssumme,0) AS PB01_24GesamtAuftragssumme, IIf(Trim(Nz(v.Kostengruppe,""))="","ELAK-Code nicht in 00_ELAK Codes -> landet auf KG ##","") AS Hinweis_KG, IIf(Nz(DCount("*","04_Massnahme_Vergabe","ANGVVATS_ID=" & Nz(v.ANGVVATS_ID,0)),0)=0,"keiner Maﬂnahme zugeordnet","") AS Hinweis_Mapping
+FROM [Valorisierung ANG_VV_ATS] AS v
+WHERE Trim(Nz(v.Kostengruppe,""))=""
+    OR Nz(DCount("*","04_Massnahme_Vergabe","ANGVVATS_ID=" & Nz(v.ANGVVATS_ID,0)),0)=0
+ORDER BY Trim(v.TypStandortname), v.GewerkecodeELAK;
+

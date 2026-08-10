@@ -1,0 +1,5 @@
+SELECT r.RGRGDBANW_ID, r.Genehmigungszahl, r.UeberschreibungTypStandortname, r.RechnungTyp, r.RechnungChronologie, r.Rechnungsnummer, r.Rechnungsdatum, r.RechnungsEingangbeiPruefer, r.RechnungSumme, r.GeprueftRechnungAnweisungSumme, r.AnweisungZahlungam, r.AnweisungZahlungSumme, r.RechnungZahlungszielDatumbis, IIf(Trim(Nz(r.Genehmigungszahl,""))="","Genehmigungszahl leer","Genehmigungszahl ohne Auftrag in 02_ANG_VV_ATS") AS Befund
+FROM 03_RG_RGDB_ANW AS r
+WHERE Trim(Nz(r.Genehmigungszahl,""))="" Or Not Exists (SELECT a.ANGVVATS_ID FROM [02_ANG_VV_ATS] AS a WHERE a.Genehmigungszahl = r.Genehmigungszahl)
+ORDER BY r.Genehmigungszahl, r.Rechnungsdatum;
+

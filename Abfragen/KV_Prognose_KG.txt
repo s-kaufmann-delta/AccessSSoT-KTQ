@@ -1,0 +1,6 @@
+SELECT p.TypStandortname, p.KG_Code, Sum(Nz(p.Prognose_Auftrag,0)) AS Prognose_Vergeben
+FROM KV_Prognose_Auftrag AS p
+WHERE p.TypStandortname Is Not Null
+    AND Trim(p.TypStandortname) <> ""
+GROUP BY p.TypStandortname, p.KG_Code;
+

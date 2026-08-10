@@ -1,0 +1,8 @@
+SELECT Trim(m.[TypStandortname]) AS TypStandortname, Sum(Nz(m.Massnahme_PPBD6_Projektrisiko,0)
+        * IIf(Nz(a.Anteil_Summe,0)>=100,0,1-Nz(a.Anteil_Summe,0)/100)) AS Prognose_Offen
+FROM 01_Maﬂnahmenliste AS m LEFT JOIN KV_Anteil_Massnahme AS a ON m.ID = a.Massnahme_ID
+WHERE m.[TypStandortname] Is Not Null
+    AND Trim(m.[TypStandortname]) <> ""
+    AND m.[Maﬂnahme_Priorisierung_PS+BD6] In ("J","J-P","SM","E")
+GROUP BY Trim(m.[TypStandortname]);
+

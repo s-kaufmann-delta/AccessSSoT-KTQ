@@ -1,0 +1,6 @@
+SELECT Trim(z.TypStandortname_Effektiv) AS TypStandortname, IIf(Trim(Nz(z.Kostengruppe,""))="","##",Trim(z.Kostengruppe)) AS KG_Code, Sum(Nz(z.PB01_24GeprueftRechnungAnweisungSumme,0)) AS Rechnung_Geprueft, Sum(Nz(z.PB01_24AnweisungZahlungSumme,0)) AS Bezahlt
+FROM [Valorisierung RG_RGDB_ANW] AS z
+WHERE z.TypStandortname_Effektiv Is Not Null
+    AND Trim(z.TypStandortname_Effektiv) <> ""
+GROUP BY Trim(z.TypStandortname_Effektiv), IIf(Trim(Nz(z.Kostengruppe,""))="","##",Trim(z.Kostengruppe));
+

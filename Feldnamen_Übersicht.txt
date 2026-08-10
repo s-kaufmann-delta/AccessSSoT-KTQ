@@ -74,6 +74,8 @@ TABELLE: 00_Standortdaten
 | Anmerkung             | Text       | 255   | Freitext-Anmerkung zum Standort                     |
 | Standort_Adresse      | Text       | 255   | Adresse des Standorts                               |
 | KommunikationPreCheck | Datum      | -     | Datum der Übergabe/Upload PreCheck an AG am DP      |
+| Projektstart          | Datum      | -     | Geplanter Projektstart am Standort; linke Kante des Zeitbalkens im Standortbericht (Quartalsraster) |
+| Projektende           | Datum      | -     | Geplantes Projektende am Standort; rechte Kante des Zeitbalkens im Standortbericht (Quartalsraster) |
 
 
 ================================================================================
@@ -119,15 +121,17 @@ TABELLE: 01_Maßnahmenliste
 | Maßnahme_Gewerk                 | Text         | 255   | Betroffenes Gewerk der Maßnahme                          |
 | Maßnahme_Themengruppe           | Text         | 255   | Thematische Gruppe der Maßnahme                          |
 | Maßnahme_Maßnahme               | Text         | 255   | Beschreibung der konkreten Maßnahme                      |
+| Dienstleistung                  | Text         | 255   | Auswahlliste ("ÖBA+"; "Andere"). Wenn hier ein Wert gesetzt ist, ist zuordenbar, ob die Maßnahme eine Dienstleistung ist oder eine Baumaßnahme. Bsp: BS-Konzepte |
 | Maßnahme_Menge                  | Text         | 255   | Mengenschätzung (Freitext, z.B. "ca. 50")                |
 | Maßnahme_Einheit                | Text         | 255   | Einheit der Menge (m², Stk, psch, ...)                   |
 | Maßnahme_EHP                    | Währung      | -     | Einheitshauptpreis der Maßnahme                          |
 | Menge_Qualität                  | Text         | 255   | Qualitative Einschätzung der Mengenangabe                |
+| AnmerkungQualitaet              | Text         | 255   | Kurze Anmerkung der Qualität (Feldname ohne Umlaut!)     |
 | [Maßnahme_PP-PS]                | Zahl (Double)| -     | Grobe Baukosten PB 01/24, Programmplanungsstand PS (keine Honorare) |
 | [Maßnahme_PP-BD6]               | Zahl (Double)| -     | Grobe Baukosten PB 01/24, Programmplanungsstand BD6 (keine Honorare) |
-| ProjektrisikoProzentsatz        | Zahl (%)     | -     | Angenommenes Projektrisiko in %: PreCheck 30 %, sonst 20 %, bei Angebot 10 % |
-| Projektrisiko                   | Zahl (Double)| -     | Absoluter Risikowert (nur Projektrisiko, ohne Baukosten)  |
-| Massnahme_PPBD6_Projektrisiko   | Zahl (Double)| -     | Maßnahme_PP-BD6 inklusive Projektrisiko                  |
+| ProjektrisikoProzentsatz        | Dezimal      | -     | Angenommenes Projektrisiko in %: PreCheck 30 %, sonst 20 %, bei Angebot 10 % |
+| Projektrisiko                   | Zahl (Single)| -     | Absoluter Risikowert (nur Projektrisiko, ohne Baukosten)  |
+| Maßnahme_PPBD6_Projektrisiko    | Zahl (Single)| -     | Maßnahme_PP-BD6 inklusive Projektrisiko (Feldname mit ß!) |
 
 
 ================================================================================
@@ -240,6 +244,112 @@ TABELLE: 03_RG_RGDB_ANW
 | AnweisungZahlungSumme                     | Währung    | -     | Angewiesener Betrag durch AG (exkl. USt.)                                  |
 | AnweisungZahlungSummeinklUst              | Zahl (%)   | -     | Angewiesener Betrag durch AG (inkl. USt.)                                  |
 | AnweisungZahlungKommentar                 | Text       | 255   | Kommentar des AG zur Zahlungsanweisung                                     |
+| Leistungsfortschritt_Prozent              | Zahl (Double)| -   | Geschätzter Leistungsfortschritt zum Rechnungsstichtag (0 bis 1, Format Prozentzahl). Basis der Prognose-Hochrechnung in KV_Prognose_Auftrag: kumulierte geprüfte Rechnungssumme PB01/24 / Leistungsfortschritt |
+| RechnungZahlungszielDatumbis              | Datum      | -     | Zahlungsziel der Rechnung; bei Rechnungseingang immer einzugeben. Basis für die Ampel im Statusbericht Workflow. |
+| RechnungZahlungszielKommentar             | Text       | 255   | Anmerkung zum Zahlungsziel, z.B. wenn das Ziel ausgesetzt oder gehemmt ist (Rückfrage an AN, Mangel). Ist das Datum leer und hier ein Text hinterlegt, wertet die Ampel den Posten als „Zahlungsziel ausgesetzt". |
+
+Hinweis: Die beiden Zahlungsziel-Felder stehen am Tabellenende, weil sie per ALTER TABLE
+ergänzt wurden (modBerichtStatusDashboard.SetupFelderZahlungsziel).
+
+
+================================================================================
+TABELLE: 04_Massnahme_Vergabe
+================================================================================
+n:m-Verknüpfung zwischen 01_Maßnahmenliste und 02_ANG_VV_ATS. Ohne sie lässt sich
+eine Kostenschätzung nicht durch die tatsächliche Vergabe fortschreiben, weil die
+beiden Tabellen sonst nur über TypStandortname verbunden sind.
+
+Anteil_Prozent = Anteil DER MASSNAHME, der durch diesen Auftrag abgedeckt ist.
+Über alle Aufträge einer Maßnahme darf die Summe 100 nicht überschreiten
+(geprüft im Formular sfrm_Massnahme_Vergabe und in KV_Pruefung_Anteile).
+
+| Feldname       | Typ          | Länge | Beschreibung                                                              |
+|----------------|--------------|-------|---------------------------------------------------------------------------|
+| ID             | Zahl (Long)  | -     | Automatisch vergebene Datensatz-ID (Autowert, PK)                         |
+| Massnahme_ID   | Zahl (Long)  | -     | Verweis auf 01_Maßnahmenliste.ID                                          |
+| ANGVVATS_ID    | Zahl (Long)  | -     | Verweis auf 02_ANG_VV_ATS.ANGVVATS_ID                                     |
+| Anteil_Prozent | Zahl (Double)| -     | Anteil der Maßnahme, der durch diesen Auftrag abgedeckt ist (0-100), Standardwert 100 |
+| Anmerkung      | Text         | 255   | Freitext zur Zuordnung                                                    |
+
+Eindeutiger Index idx_MV_Eindeutig über (Massnahme_ID, ANGVVATS_ID).
+
+
+================================================================================
+TABELLE: 00_Kostengruppen
+================================================================================
+Feste Dimensionstabelle für die KG-Achse der Kostenverfolgung (12 Zeilen).
+KG_Code muss exakt den Werten aus [00_ELAK Codes].Kostengruppe entsprechen.
+
+| Feldname | Typ         | Länge | Beschreibung                                                                    |
+|----------|-------------|-------|---------------------------------------------------------------------------------|
+| KG_Sort  | Zahl (Long) | -     | Sortierreihenfolge der KG-Achse im Bericht (PK)                                 |
+| KG_Code  | Text        | 10    | Kostengruppenschlüssel; Sonderwerte: "0-8" Sammelzeile Budget, "##" ohne Zuordnung |
+| KG_Text  | Text        | 255   | Klartextbezeichnung der Kostengruppe laut ÖNORM                                 |
+
+Zeilenskelett:
+  KG_Sort  0  KG_Code "0-8"  trägt Budget_Vorgesehen, Reserven, Prognose_Offen
+  KG_Sort  1..10             KG_Code "00".."09", tragen Vergeben/Bezahlt/Prognose_Vergeben
+  KG_Sort 10  KG_Code "09"   trägt zusätzlich Budget_Vorgesehen = regionaleProgrammReserve
+  KG_Sort 99  KG_Code "##"   Auffangzeile für ELAK-Codes ohne Treffer in 00_ELAK Codes
+
+
+================================================================================
+TABELLE: 01a_MassnahmenlisteStatus2
+================================================================================
+Positionen (Status 2) unter einer Maßnahme aus 01_Maßnahmenliste, 1:n über
+Massnahme_ID. Aus der groben Schätzung "Brandschutztore" werden ~50 genaue
+Positionen mit Menge, Einheitspreis und Nebenkosten.
+
+Die Positionen ERSETZEN die Schätzung Maßnahme_PP-BD6 ihrer Maßnahme, sie treten
+nicht dazu. Umgesetzt in Status2_Massnahme_Summe und in den Feldern
+PP_Aktuell_Wert / Kostenstand der Abfrage RV-Abruf Grundlagendarstellung.
+
+Tabellenname bewusst ohne ß (wie 04_Massnahme_Vergabe): das Setup-Modul
+modSetupStatus2 bleibt dadurch reines ASCII.
+
+PP = Menge × PB01_24_EHP ist KEIN Tabellenfeld, sondern wird in der Abfrage und
+im Formularsteuerelement berechnet - berechnete Tabellenfelder versioniert
+modGitSync nicht. Positionssumme = PP + PB01_24_Nebenkosten.
+
+| Feldname            | Typ           | Länge | Beschreibung                                                                     |
+|---------------------|---------------|-------|----------------------------------------------------------------------------------|
+| ID                  | Zahl (Long)   | -     | Automatisch vergebene Datensatz-ID (Autowert, PK)                                |
+| Massnahme_ID        | Zahl (Long)   | -     | Verweis auf 01_Maßnahmenliste.ID. Pflichtfeld (Required=True)                    |
+| Positionsnummer     | Text          | 50    | LV-Positionsnummer innerhalb der Maßnahme. Führende Nullen verwenden, sonst sortiert Text 10 vor 9 |
+| Kurztext            | Text          | 255   | Kurzbezeichnung der Position (Spalte im Datenblatt)                              |
+| Langtext            | LongText/Memo | -     | Ausführliche Leistungsbeschreibung                                               |
+| Menge               | Zahl (Double) | -     | Menge der Position                                                               |
+| Einheit             | Text          | 20    | Mengeneinheit (Stk, m², m³, lfm, kg, t, psch, h); Werteliste, LimitToList=False   |
+| PB01_24_EHP         | Währung       | -     | Einheitshauptpreis der Position, Preisbasis 01/24. Andere Preisbasis vorher zurückrechnen |
+| PB01_24_Nebenkosten | Währung       | -     | Nebenkosten der Position als absoluter Betrag, Preisbasis 01/24                   |
+| Anmerkung           | Text          | 255   | Freitext zu Annahmen und Rückfragen                                              |
+
+Die Preisbasis steht im Feldnamen, nicht nur in der Beschreibung: ein Feld namens
+"EHP" lädt dazu ein, einen Preis aus einem aktuellen Angebot einzutragen, und der
+Vergleich mit Maßnahme_PP-BD6 (PB 01/24) wäre dann unbemerkt falsch.
+
+Beziehung rel_Status2_Massnahme (01_Maßnahmenliste.ID -> Massnahme_ID) mit
+Löschweitergabe. Kein eindeutiger Index auf (Massnahme_ID, Positionsnummer) -
+der würde die Eingabe blockieren, solange mehrere neue Zeilen noch keine Nummer
+tragen; geprüft wird stattdessen im BeforeUpdate von sfrm_Massnahme_Status2.
+
+
+================================================================================
+ABFRAGE: Status2_Massnahme_Summe
+================================================================================
+Eine Zeile je Maßnahme, die überhaupt Positionen hat. Quelle: 01a_MassnahmenlisteStatus2.
+Beträge bleiben Zahlen (kein Format(...)), damit Summe() im Berichtsfuß funktioniert.
+
+| Feldname                | Typ           | Beschreibung                                                       |
+|-------------------------|---------------|--------------------------------------------------------------------|
+| Massnahme_ID            | Zahl (Long)   | Gruppierungsfeld, Verweis auf 01_Maßnahmenliste.ID                 |
+| Status2_Anzahl          | Zahl (Long)   | Anzahl erfasster Positionen; > 0 schaltet die Auswertung auf Status 2 |
+| PP_Status2_Wert         | Zahl (Double) | Summe Menge × PB01_24_EHP über alle Positionen der Maßnahme         |
+| Nebenkosten_Status2_Wert| Zahl (Double) | Summe PB01_24_Nebenkosten über alle Positionen der Maßnahme         |
+| Summe_Status2_Wert      | Zahl (Double) | PP_Status2_Wert + Nebenkosten_Status2_Wert - der maßgebliche Betrag |
+
+Nz() innerhalb der Summe ist zwingend: ohne es macht eine Zeile mit leerer Menge
+den ganzen Ausdruck zu Null und verschluckt auch ihre Nebenkosten.
 
 
 ================================================================================
@@ -426,6 +536,101 @@ ABFRAGE: QB - BAK nach Region und CAPEX
 
 
 ================================================================================
+ABFRAGE: RV-Abruf Grundlagendarstellung
+================================================================================
+Analog zu "QB - Prognose BAK nach Region und Capex", jedoch ohne die Felder
+Baukosten_CAPEX1–4 / Baukosten_CAPEXnd, zusätzlich mit Menge_Qualität, AnmerkungQualität
+und Dienstleistung.
+
+Hinweis zu den Betragsfeldern: [Maßnahme_PP-BD6] und Massnahme_PPBD6_Projektrisiko sind
+per Format(...,"Currency") Text und deshalb NICHT summierbar. Für Zwischensummen im
+Bericht die numerischen Felder PP_BD6_Wert und PPBD6_Projektrisiko_Wert verwenden.
+
+| Feldname                        | Typ     | Beschreibung                                     |
+|---------------------------------|---------|--------------------------------------------------|
+| Programmname                    | Text    | Programmname                                     |
+| Region                          | Text    | Region                                           |
+| [TypStandortname]               | Text    | Eindeutiger Standortname                         |
+| [Maßnahme_PP-BD6]               | Text    | Grobe Baukosten PB 01/2024 (BD6), als Währung formatiert – nur Anzeige |
+| PP_BD6_Wert                     | Zahl    | Wie [Maßnahme_PP-BD6], aber numerisch – Basis für Sum() im Bericht |
+| [Maßnahme_Priorisierung_PS+BD6] | Text    | Priorisierung PS + BD6 (Code: J, J-P, SM, E)     |
+| Priorisierung_Text              | Text    | Priorisierung als Klartext: J=Ja, J-P=Prüfen, E=Entscheidung beim AG, SM=Sofortmaßnahme |
+| Maßnahme_CAPEX_PreCheck_BD6     | Text    | CAPEX-Zuordnung aus PreCheck (BD6)               |
+| [Maßnahme_Gewerk]               | Text    | Gewerk der Maßnahme                              |
+| [Maßnahme_Themengruppe]         | Text    | Thematische Gruppe der Maßnahme                  |
+| [Maßnahme_Maßnahme]             | Text    | Maßnahmenbeschreibung                            |
+| Menge_Qualität                  | Text    | Qualitative Einschätzung der Mengenangabe        |
+| AnmerkungQualitaet              | Text    | Kurze Anmerkung der Qualität (ohne Umlaut)       |
+| Dienstleistung                  | Text    | Dienstleistung ("ÖBA+"/"Andere") oder leer = Baumaßnahme |
+| Dienstleistung_Sort             | Zahl    | Sortierschlüssel der Berichtsgruppe: 1=ÖBA+, 2=Andere, 3=Baumaßnahmen |
+| Dienstleistung_Gruppe           | Text    | Gruppenüberschrift im Bericht: "ÖBA+ (Dienstleistung)", "Andere Dienstleistungen", "Baumaßnahmen" |
+| Projektrisiko                   | Währung | Absolutes Projektrisiko der Maßnahme             |
+| Massnahme_PPBD6_Projektrisiko   | Text    | Maßnahme inkl. Projektrisiko, als Währung formatiert – nur Anzeige |
+| PPBD6_Projektrisiko_Wert        | Zahl    | Wie Massnahme_PPBD6_Projektrisiko, aber numerisch – Basis für Sum() |
+| Massnahme_ID                    | Zahl    | 01_Maßnahmenliste.ID – Join-Schlüssel zu Status2_Massnahme_Summe   |
+| Status2_Anzahl                  | Zahl    | Anzahl erfasster Status-2-Positionen; 0 = nur Schätzung vorhanden  |
+| Summe_Status2_Wert              | Zahl    | Summe der Positionen (Menge × EHP + Nebenkosten), 0 wenn keine     |
+| PP_Aktuell_Wert                 | Zahl    | Maßgeblicher Betrag: Positionssumme wenn Status2_Anzahl > 0, sonst PP_BD6_Wert |
+| Kostenstand                     | Text    | "Status 2 (Positionen)" bzw. "Status 1 (Schätzung BD6)" – zeigt, welcher Ast griff |
+
+Anbindung Status 2: LEFT JOIN auf Status2_Massnahme_Summe über Massnahme_ID.
+Jet verlangt bei mehr als einem Join explizite Klammern, deshalb steht der
+bestehende Zweifach-Join jetzt in einem zusätzlichen Klammerpaar.
+
+PP_BD6_Wert bleibt unverändert die reine Schätzung. Berichte, die auf Status 2
+umschalten sollen, müssen ihre Steuerelemente auf PP_Aktuell_Wert umbinden –
+das geschieht nicht automatisch.
+
+
+================================================================================
+ABFRAGE: RV-Abruf Grundlagendarstellung - nur Baumaßnahmen
+================================================================================
+Gefilterte Sicht auf "RV-Abruf Grundlagendarstellung": nur Maßnahmen, bei denen
+Dienstleistung leer ist (= Baumaßnahmen, keine ÖBA+/Andere).
+
+Feldliste identisch mit der Basisabfrage (SELECT *).
+
+Filter: Trim(Nz(Dienstleistung,""))="" And [Maßnahme_Priorisierung_PS+BD6] Is Not Null
+
+Die zweite Bedingung ist nötig, weil die Basisabfrage per LEFT JOIN auch Standorte
+ohne jede Maßnahme liefert. Dort sind alle Maßnahmenfelder Null, also auch
+Dienstleistung – diese Zeilen sind aber keine Baumaßnahmen und müssen raus.
+
+
+================================================================================
+ABFRAGE: RV-Abruf Grundlagendarstellung - Bau und Dienstleistung
+================================================================================
+Basis für den kombinierten Bericht: je Standort erst die Baumaßnahmen mit
+Zwischensumme, danach die Dienstleistungs-Maßnahmen (ÖBA+ / Andere) mit eigener
+Zwischensumme. Aufsatz auf "RV-Abruf Grundlagendarstellung" (SELECT b.*) plus
+zwei Blockfelder. Die Trennung Bau/Dienstleistung liegt UNTER TypStandortname.
+
+| Feldname   | Typ  | Beschreibung                                                     |
+|------------|------|------------------------------------------------------------------|
+| Block_Sort | Zahl | Sortier-/Gruppierschlüssel: 1 = Baumaßnahmen, 2 = Dienstleistungen |
+| Block_Text | Text | Blocküberschrift: "Baumaßnahmen" bzw. "Dienstleistungen (ÖBA+ / Andere)" |
+| Risiko_Prozentsatz | Zahl | Normierter Risikosatz (0–1); für Dienstleistungen immer 0 |
+| Risiko_Wert | Zahl | PP_BD6_Wert × Risiko_Prozentsatz – Risiko auf Basis der Schätzung |
+| PP_BD6_inkl_Risiko_Wert | Zahl | PP_BD6_Wert × (1 + Risiko_Prozentsatz) |
+| Risiko_Aktuell_Wert | Zahl | PP_Aktuell_Wert × Risiko_Prozentsatz – Risiko auf Basis der Positionen, sobald Status 2 |
+| PP_Aktuell_inkl_Risiko_Wert | Zahl | PP_Aktuell_Wert × (1 + Risiko_Prozentsatz) |
+
+Alle übrigen Felder identisch mit der Basisabfrage.
+
+Der Risikosatz bleibt bei Status 2 vorerst derselbe. Ein Positionskatalog ist
+genauer als eine Schätzung, laut Felddoku müsste ProjektrisikoProzentsatz dann
+sinken (PreCheck 30 %, sonst 20 %, bei Angebot 10 %) – das ist eine fachliche
+Festlegung und bewusst noch nicht umgesetzt.
+
+Filter: [Maßnahme_Priorisierung_PS+BD6] Is Not Null – schließt die Standorte ohne
+jede Maßnahme aus, die der LEFT JOIN der Basisabfrage mitliefert. Ohne diesen
+Filter würden sie mangels Dienstleistung als Baumaßnahmen gezählt.
+
+Zwischensummen im Bericht über PP_BD6_Wert / PPBD6_Projektrisiko_Wert bilden,
+nicht über die gleichnamigen Format(...)-Textfelder.
+
+
+================================================================================
 ABFRAGE: QB - Budgets nach Region
 ================================================================================
 Quelle: 01_Budgets und Reserven, aggregiert nach Region
@@ -452,6 +657,53 @@ Quelle: 01_Budgets und Reserven, aggregiert nach Region
 | BauherrenReserve              | Währung | Bauherrenreserve                                       |
 | Programmname                  | Text    | Programmname                                           |
 | Region                        | Text    | Region                                                 |
+
+
+================================================================================
+ABFRAGE: Standortbezogen Budgets und Maßnahmen
+================================================================================
+Quelle: 00_Standortbezeichnung + Standortbezogen Budgets und Reserven
+        + Standortbezogen Maßnahmen_StandortRisiko + 00_Standortdaten,
+        eine Zeile je TypStandortname
+
+| Feldname                       | Typ     | Beschreibung                                                  |
+|--------------------------------|---------|---------------------------------------------------------------|
+| Programmname                   | Text    | Programmname (aus 00_Standortbezeichnung)                     |
+| Region                         | Text    | Region (aus 00_Standortbezeichnung)                           |
+| TypStandortname                | Text    | Eindeutiger Standortname                                      |
+| StandortOEBAPlusHonorar        | Währung | ÖBA+ Honorar (aus 01_Budgets und Reserven)                    |
+| GutachtenHonorar               | Währung | Gutachtenhonorar (aus 01_Budgets und Reserven)                |
+| BauKGHonorar                   | Währung | BauKG-Honorar (aus 01_Budgets und Reserven)                   |
+| StandortSonderHonorar          | Währung | Sonderhonorar (aus 01_Budgets und Reserven)                   |
+| StandortHonorare               | Währung | Summe aller Standorthonorare                                  |
+| StandortReserve                | Währung | Reserve statisch aus 01_Budgets und Reserven (Stand 21.01.2026) |
+| BudgetStandortbezogen          | Währung | Budget standortbezogen gesamt                                 |
+| RechtHonorar                   | Währung | Rechts-/Vermessungshonorar                                    |
+| PSHonorar                      | Währung | PS-Honorar                                                    |
+| UebergeordneteLeistungenReserve| Währung | Reserve übergeordnete Leistungen                              |
+| BudgetUebergeordneteLeistungen | Währung | Budget übergeordnete Leistungen                               |
+| BudgetProgrammReserve          | Währung | Budget Programmreserve                                        |
+| regionaleProgrammReserve       | Währung | Programmreserve regionaler Anteil                             |
+| BauherrenReserve               | Währung | Bauherrenreserve                                              |
+| [Maßnahme_PP-BD6]              | Währung | Summe grobe Baukosten PB 01/24 je Standort (aus 01_Maßnahmenliste) |
+| StandortRisiko                 | Währung | Summe Projektrisiko je Standort (aus 01_Maßnahmenliste)       |
+| Massnahme_PPBD6_StandortRisiko | Währung | Summe Maßnahmen inkl. Projektrisiko je Standort               |
+| StandortReserve_Berechnet      | Währung | BudgetStandortbezogen − StandortHonorare − Massnahme_PPBD6_StandortRisiko: verbleibende Reserve, läuft mit den Maßnahmen mit |
+| Projektstart                   | Datum   | Geplanter Projektstart (aus 00_Standortdaten); Zeitbalken im Standortbericht |
+| Projektende                    | Datum   | Geplantes Projektende (aus 00_Standortdaten); Zeitbalken im Standortbericht |
+
+Die Reserve wird bewusst zweifach geführt: StandortReserve ist der eingefrorene
+Budgetwert aus der Tabelle, StandortReserve_Berechnet die Restgröße gegen den
+aktuellen Maßnahmenstand. Berichte binden auf StandortReserve_Berechnet, weil
+sich die Bedeckung durch die Reserve mit jeder Maßnahmenänderung verschiebt.
+
+Die Rechnung steht in der Abfrage, nicht im Berichtssteuerelement: modGitSync
+versioniert keine Berichte, ein Ausdruck im Steuerelement wäre nicht im Git.
+
+00_Standortdaten hängt per LEFT JOIN dran und liefert nur Projektstart und
+Projektende. LEFT, damit Standorte ohne Zeile in 00_Standortdaten nicht aus dem
+Bericht fallen. 00_Standortdaten muss genau eine Zeile je TypStandortname haben —
+eine zweite Zeile verdoppelt sonst die Seiten im Standortbericht.
 
 
 ================================================================================
@@ -640,6 +892,292 @@ HINWEISE
 - Typen Zahl (Dez.) / Zahl (%) in Access = Typ 20 (Decimal), 16 Byte, fixe Genauigkeit
 - Felder ohne Beschreibung aus Access: Beschreibung aus Feldname + Projektkontext abgeleitet
 - TODO-Felder: Bedeutung mit AG/BD6 klären
+
+================================================================================
+ABFRAGEKETTE: Kostenverfolgung nach KG (KV_*)
+================================================================================
+Kornung der Endabfrage: eine Zeile je Region × TypStandortname × Kostengruppe.
+Alle Beträge sind Zahlen (NICHT Format(...,"Currency")), damit Summe([Feld])
+im Berichtsfuß funktioniert. Formatiert wird im Berichtssteuerelement.
+Preisbasis durchgehend PB 01/24 aus den Valorisierungsabfragen.
+
+Reihenfolge der Kette:
+  KV_Standorte -> KV_Basis_Standort_KG -\
+  KV_Vergeben_KG                        |
+  KV_Bezahlt_KG                         +-> Kostenverfolgung_KG -> 3 Berichte
+  KV_LF_Basis -> KV_LF_Aktuell -> KV_Prognose_Auftrag -> KV_Prognose_KG
+  KV_Anteil_Massnahme -> KV_Prognose_Offen
+  [Standortbezogen Budgets und Reserven] (bestehend, unverändert)
+
+--------------------------------------------------------------------------------
+ABFRAGE: KV_Standorte
+--------------------------------------------------------------------------------
+Genau eine Zeile je Standort. Bewusst OHNE "Übergeordnet"-Ausschluss: für einen
+Budget-Ist-Vergleich dürfen übergeordnete Leistungen nicht wegfallen.
+
+| Feldname                 | Typ  | Beschreibung                                   |
+|--------------------------|------|------------------------------------------------|
+| TypStandortname          | Text | Getrimmter Standortschlüssel (Gruppierung)     |
+| Programmname             | Text | Programmname (First je Standort)               |
+| Region                   | Text | Region (First je Standort)                     |
+| Sortierungsnummer_Region | Text | Sortierziffer der Region (First je Standort)   |
+
+--------------------------------------------------------------------------------
+ABFRAGE: KV_Basis_Standort_KG
+--------------------------------------------------------------------------------
+Kreuzprodukt KV_Standorte × 00_Kostengruppen (Komma-Join absichtlich).
+Liefert das Zeilenskelett, damit jede KG-Zeile auch ohne Bewegungsdaten existiert.
+
+| Feldname                 | Typ         | Beschreibung                            |
+|--------------------------|-------------|------------------------------------------|
+| TypStandortname          | Text        | Standortschlüssel                        |
+| Programmname             | Text        | Programmname                             |
+| Region                   | Text        | Region                                   |
+| Sortierungsnummer_Region | Text        | Sortierziffer der Region                 |
+| KG_Sort                  | Zahl (Long) | Sortierreihenfolge der KG-Achse          |
+| KG_Code                  | Text        | Kostengruppenschlüssel                   |
+| KG_Text                  | Text        | Klartextbezeichnung der Kostengruppe     |
+
+--------------------------------------------------------------------------------
+ABFRAGE: KV_Vergeben_KG
+--------------------------------------------------------------------------------
+| Feldname        | Typ     | Beschreibung                                                     |
+|-----------------|---------|------------------------------------------------------------------|
+| TypStandortname | Text    | Standortschlüssel                                                |
+| KG_Code         | Text    | Kostengruppe aus [00_ELAK Codes]; "##" wenn kein Treffer         |
+| Vergeben        | Währung | Summe PB01_24GesamtAuftragssumme je Standort und KG              |
+| Angeboten       | Währung | Summe PB01_24GeprueftNeueAngebotssumme je Standort und KG        |
+
+--------------------------------------------------------------------------------
+ABFRAGE: KV_Bezahlt_KG
+--------------------------------------------------------------------------------
+Gruppiert über TypStandortname_Effektiv, wendet also UeberschreibungTypStandortname an.
+
+| Feldname          | Typ     | Beschreibung                                                    |
+|-------------------|---------|-----------------------------------------------------------------|
+| TypStandortname   | Text    | Effektiver Standortschlüssel (inkl. Überschreibung)             |
+| KG_Code           | Text    | Kostengruppe; "##" wenn kein Treffer                            |
+| Rechnung_Geprueft | Währung | Summe PB01_24GeprueftRechnungAnweisungSumme je Standort und KG  |
+| Bezahlt           | Währung | Summe PB01_24AnweisungZahlungSumme je Standort und KG           |
+
+--------------------------------------------------------------------------------
+ABFRAGE: KV_LF_Basis / KV_LF_Aktuell
+--------------------------------------------------------------------------------
+Ermitteln je Auftrag den Leistungsfortschritt der jüngsten Rechnung.
+Der Zweischritt vermeidet einen Ausdruck in der JOIN-Bedingung (Jet-Einschränkung).
+
+| Feldname             | Typ          | Beschreibung                                              |
+|----------------------|--------------|-----------------------------------------------------------|
+| ANGVVATS_ID          | Zahl (Long)  | Auftragsschlüssel                                         |
+| Letzte_Pruefung      | Datum        | Max(Pruefdatum) über alle Rechnungen des Auftrags         |
+| Kum_Geprueft_PB01_24 | Währung      | Kumulierte geprüfte Rechnungssumme PB 01/24               |
+| Kum_Bezahlt_PB01_24  | Währung      | Kumulierte Zahlungsanweisungen PB 01/24                   |
+| Leistungsfortschritt | Zahl (Double)| Leistungsfortschritt der jüngsten Rechnung (nur KV_LF_Aktuell) |
+
+--------------------------------------------------------------------------------
+ABFRAGE: KV_Prognose_Auftrag
+--------------------------------------------------------------------------------
+Prognose-Kaskade je Auftrag:
+  Leistungsfortschritt > 0 und geprüfte Rechnung > 0
+        -> Kum_Geprueft_PB01_24 / Leistungsfortschritt  (Hochrechnung)
+  Auftrag erteilt (AuftragvonAGam gesetzt)
+        -> PB01_24GesamtAuftragssumme
+  nur Vergabevorschlag
+        -> PB01_24GeprueftNeueAngebotssumme
+
+| Feldname             | Typ          | Beschreibung                                         |
+|----------------------|--------------|------------------------------------------------------|
+| ANGVVATS_ID          | Zahl (Long)  | Auftragsschlüssel                                    |
+| TypStandortname      | Text         | Standortschlüssel                                    |
+| KG_Code              | Text         | Kostengruppe; "##" wenn kein Treffer                 |
+| Leistungsfortschritt | Zahl (Double)| Leistungsfortschritt der jüngsten Rechnung           |
+| Kum_Geprueft_PB01_24 | Währung      | Kumulierte geprüfte Rechnungssumme PB 01/24          |
+| Prognose_Auftrag     | Währung      | Prognostizierte Endkosten des Auftrags PB 01/24      |
+| Prognose_Quelle      | Text         | Welcher Ast der Kaskade gegriffen hat (Diagnose)     |
+
+--------------------------------------------------------------------------------
+ABFRAGE: KV_Anteil_Massnahme / KV_Prognose_KG / KV_Prognose_Offen
+--------------------------------------------------------------------------------
+| Feldname          | Typ          | Beschreibung                                                    |
+|-------------------|--------------|------------------------------------------------------------------|
+| Massnahme_ID      | Zahl (Long)  | Maßnahmenschlüssel (KV_Anteil_Massnahme)                        |
+| Anteil_Summe      | Zahl (Double)| Summe Anteil_Prozent über alle Aufträge der Maßnahme            |
+| TypStandortname   | Text         | Standortschlüssel                                               |
+| KG_Code           | Text         | Kostengruppe (nur KV_Prognose_KG)                               |
+| Prognose_Vergeben | Währung      | Summe Prognose_Auftrag je Standort und KG                       |
+| Prognose_Offen    | Währung      | Noch nicht vergebener Schätzanteil: Summe Massnahme_PPBD6_Projektrisiko × (1 − Anteil_Summe/100). Gefiltert auf [Maßnahme_Priorisierung_PS+BD6] In ("J","J-P","SM","E") |
+
+--------------------------------------------------------------------------------
+ABFRAGE: Kostenverfolgung_KG   (Datensatzquelle der drei Berichte)
+--------------------------------------------------------------------------------
+Ablage: Abfragen\Berichte\. Wird NICHT von modGitSync.ImportQueries erfasst
+(das liest nur Abfragen\ selbst) - Import über modSetupKostenverfolgung.
+
+| Feldname                 | Typ         | Beschreibung                                                      |
+|--------------------------|-------------|--------------------------------------------------------------------|
+| Sortierungsnummer_Region | Text        | Sortierziffer der Region                                          |
+| Programmname             | Text        | Programmname                                                      |
+| Region                   | Text        | Region                                                            |
+| TypStandortname          | Text        | Standortschlüssel                                                 |
+| KG_Sort                  | Zahl (Long) | Sortierreihenfolge der KG-Achse                                   |
+| KG_Code                  | Text        | Kostengruppenschlüssel                                            |
+| KG_Text                  | Text        | Klartextbezeichnung der Kostengruppe                              |
+| Budget_Vorgesehen        | Währung     | Zeile "0-8": BudgetStandortbezogen + BudgetUebergeordneteLeistungen; Zeile "09": regionaleProgrammReserve; sonst 0 |
+| Reserve_Standort         | Währung     | StandortReserve, nur Zeile "0-8" (im Budget bereits enthalten)    |
+| Reserve_UebLeistungen    | Währung     | UebergeordneteLeistungenReserve, nur Zeile "0-8" (im Budget enthalten) |
+| Reserve_Gesamt           | Währung     | Summe der beiden vorgenannten Reserven                            |
+| Angeboten                | Währung     | Valorisierte geprüfte Angebotssumme je KG                         |
+| Vergeben                 | Währung     | Valorisierte Auftragssumme je KG                                  |
+| Rechnung_Geprueft        | Währung     | Valorisierte geprüfte Rechnungssumme je KG                        |
+| Bezahlt                  | Währung     | Valorisierte Zahlungsanweisungen je KG                            |
+| Prognose_Vergeben        | Währung     | Prognose aus vergebenen Aufträgen je KG                           |
+| Prognose_Offen           | Währung     | Noch nicht vergebener Schätzanteil, nur Zeile "0-8"               |
+| Prognose_Gesamt          | Währung     | Prognose_Vergeben + Prognose_Offen                                |
+
+Abweichung im Bericht als berechnetes Steuerelement:
+  = Summe([Budget_Vorgesehen]) - Summe([Prognose_Gesamt])
+
+--------------------------------------------------------------------------------
+ABFRAGE: KV_Pruefung_Anteile / KV_Pruefung_Zuordnung   (Diagnose)
+--------------------------------------------------------------------------------
+| Feldname                   | Typ     | Beschreibung                                              |
+|----------------------------|---------|------------------------------------------------------------|
+| Massnahme_ID               | Zahl    | Maßnahme, deren Anteilssumme 100 % überschreitet          |
+| Anteil_Summe               | Zahl    | Tatsächliche Anteilssumme                                 |
+| ANGVVATS_ID                | Zahl    | Auftrag ohne KG-Treffer oder ohne Maßnahmenzuordnung      |
+| Hinweis_KG                 | Text    | Gesetzt, wenn der ELAK-Code nicht in 00_ELAK Codes steht  |
+| Hinweis_Mapping            | Text    | Gesetzt, wenn der Auftrag keiner Maßnahme zugeordnet ist  |
+
+Beide Abfragen müssen im Normalbetrieb leer sein. KV_Pruefung_Zuordnung misst
+zusätzlich den Nacherfassungsstand von 04_Massnahme_Vergabe.
+
+
+================================================================================
+ABFRAGEKETTE: Statusbericht Workflow (Status - Workflow *)
+================================================================================
+Datensatzquelle des Berichts „Statusbericht Workflow". Ordnet jeden Vorgang einem
+von 6 Workflow-Schritten zu, führt die komplette Betragskette mit und bewertet den
+Handlungsbedarf per Ampel. Erzeugt von modBerichtStatusDashboard.
+
+Die 6 Schritte — Schritte 1–3 aus 02_ANG_VV_ATS, ab Schritt 3 verzweigt es 1:n über
+Genehmigungszahl in die Schritte 4–6 aus 03_RG_RGDB_ANW:
+
+  0  nur Grobkosten PreCheck      kein Angebot erfasst
+  1  VV in Ausarbeitung           Angebot da, VVVersandtanAGam leer
+  2  VV beim AG zur Beauftragung  VVVersandtanAGam gesetzt, AuftragvonAGam leer
+  3  Auftrag offen (ohne Rechnung) AuftragvonAGam gesetzt, keine Rechnung vorhanden
+  4  Rechnung in Prüfung          Rechnung vorhanden, GeprueftRechnungVersandtanAGam leer
+  5  RGDB beim AG zur Anweisung   GeprueftRechnungVersandtanAGam gesetzt, AnweisungZahlungam leer
+  6  Bezahlt / angewiesen         AnweisungZahlungam gesetzt
+
+Ein Auftrag mit 3 Rechnungen erzeugt 3 Detailzeilen (Schritt 4/5/6 je Rechnung);
+ein Auftrag ohne Rechnung genau eine Zeile in Schritt 3. Aufträge, die bereits
+Rechnungen haben, erscheinen deshalb NICHT in Schritt 3 — die Auftragssicht liefert
+dafür „Status - Workflow Auftragsstand".
+
+Ampel: Schritte 4–6 nach RechnungZahlungszielDatumbis, Schritte 1–2 nach Liegedauer
+seit dem letzten Statuswechsel (Schwellen 14 / 30 Tage, im SQL als Konstanten).
+
+--------------------------------------------------------------------------------
+ABFRAGE: Status - Workflow Basis
+--------------------------------------------------------------------------------
+Quelle: 02_ANG_VV_ATS LEFT JOIN 03_RG_RGDB_ANW (nur Sätze mit nicht leerer
+Genehmigungszahl!) + 00_Standortbezeichnung + 00_ELAK Codes.
+Filter: Nz(Entscheidungsart,"") <> "EV"
+
+| Feldname                    | Typ     | Beschreibung                                            |
+|-----------------------------|---------|---------------------------------------------------------|
+| ANGVVATS_ID                 | Zahl    | ID des Vergabesatzes                                    |
+| RGRGDBANW_ID                | Zahl    | ID des Rechnungssatzes (leer bei Schritt 0–3)          |
+| Programmname / Region       | Text    | Aus 00_Standortbezeichnung                              |
+| Sortierungsnummer_Region    | Text    | Sortierziffer Region                                    |
+| TypStandortname             | Text    | Standort, mit UeberschreibungTypStandortname übersteuert |
+| Aktenzahl_Chronologie       | Text    | Vergabe-Kennung                                         |
+| Gewerkecode / Kostengruppe  | Text    | Gewerkecode und zugehörige KG aus 00_ELAK Codes         |
+| Schritt_Nr                  | Zahl    | Workflow-Schritt 0–6 (siehe oben)                       |
+| Schritt_Text                | Text    | Klartext des Schritts, z.B. „3 - Auftrag offen (ohne Rechnung)" |
+| Betrag_0_Grobkosten         | Währung | PB01_24GrobkostenPreCheck                               |
+| Betrag_1_Angebot            | Währung | Angebotssumme (Eingang AN)                              |
+| Betrag_1_AngebotGeprueft    | Währung | GeprueftAngebotssumme (nach PS-Prüfung)                 |
+| Betrag_2_VVGesamt           | Währung | Geprüfte Angebotssumme + genehmigte + neuester ZA       |
+| Betrag_3_Auftrag            | Währung | HauptAuftragssumme + GenehmigtZusatzauftragHoehe        |
+| Betrag_4_Rechnung           | Währung | RechnungSumme (Eingang AN)                              |
+| Betrag_5_RechnungGeprueft   | Währung | GeprueftRechnungAnweisungSumme                          |
+| Betrag_6_Angewiesen         | Währung | AnweisungZahlungSumme                                   |
+| Betrag_Aktuell              | Währung | Betrag des erreichten Schritts = „aktuellste Summe"     |
+| Betrag_Aktuell_Feld         | Text    | Name des Quellfeldes von Betrag_Aktuell                 |
+| Delta_Angebot_Grobkosten    | Währung | Betrag_1_AngebotGeprueft − Betrag_0_Grobkosten, Null wenn eine Stufe leer oder Delta 0 |
+| Delta_Auftrag_VV            | Währung | Betrag_3_Auftrag − Betrag_2_VVGesamt                    |
+| Delta_Geprueft_Rechnung     | Währung | Betrag_5_RechnungGeprueft − Betrag_4_Rechnung           |
+| Delta_Angewiesen_Geprueft   | Währung | Betrag_6_Angewiesen − Betrag_5_RechnungGeprueft         |
+| Summe_Eingereicht           | Währung | Summe RechnungSumme über alle Rechnungen des Auftrags   |
+| Summe_Geprueft              | Währung | Summe GeprueftRechnungAnweisungSumme des Auftrags       |
+| Summe_Angewiesen            | Währung | Summe AnweisungZahlungSumme des Auftrags                |
+| Anzahl_Rechnungen           | Zahl    | Anzahl Rechnungen zum Auftrag                           |
+| Fortschritt_Prozent         | Zahl    | Summe_Angewiesen / Betrag_3_Auftrag (0–1)               |
+| Offener_Restbetrag          | Währung | Betrag_3_Auftrag − Summe_Angewiesen                     |
+| Frist_Datum                 | Datum   | RechnungZahlungszielDatumbis (nur Schritte 4–6)         |
+| Basis_Datum                 | Datum   | Datum des letzten Statuswechsels                        |
+| Resttage                    | Zahl    | Tage bis Frist_Datum (negativ = überfällig)             |
+| Liegedauer_Tage             | Zahl    | Tage seit Basis_Datum                                   |
+| Ampel_Rang                  | Zahl    | 1 rot, 2 gelb, 3 grün, 4 grau erledigt/läuft, 5 grau ohne Frist |
+| Ampel_Text                  | Text    | Klartext, z.B. „überfällig seit 12 Tagen"               |
+| Sort_Dringlichkeit          | Zahl    | Sortierschlüssel innerhalb eines Ampel_Rangs            |
+
+--------------------------------------------------------------------------------
+ABFRAGE: Status - Workflow Summen
+--------------------------------------------------------------------------------
+Sechs Zeilen (Schritt 1–6) als Datenquelle der Säulengrafik im Berichtsfuß.
+Quelle: Status - Workflow Basis, GROUP BY Schritt_Nr, WHERE Schritt_Nr >= 1.
+
+| Feldname       | Typ     | Beschreibung                                             |
+|----------------|---------|----------------------------------------------------------|
+| Schritt_Nr     | Zahl    | 1–6                                                      |
+| Schritt_Text   | Text    | Klartext des Schritts                                    |
+| Schritt_Kurz   | Text    | Kurzlabel für die Säulenachse (VV, AG, Auftrag, …)      |
+| Ebene          | Text    | „Vergabe" (Schritt 1–3) oder „Rechnung" (Schritt 4–6)   |
+| Anzahl         | Zahl    | Anzahl Vorgänge in diesem Schritt                        |
+| Summe_EUR      | Währung | Summe Betrag_Aktuell in diesem Schritt                   |
+| Anzahl_Rot     | Zahl    | davon Ampel_Rang 1                                       |
+| Anzahl_Gelb    | Zahl    | davon Ampel_Rang 2                                       |
+| Anzahl_Gruen   | Zahl    | davon Ampel_Rang 3                                       |
+| Anzahl_Neutral | Zahl    | davon Ampel_Rang 4 oder 5                                |
+| Summe_Rot      | Währung | Summe Betrag_Aktuell der roten Vorgänge                  |
+
+--------------------------------------------------------------------------------
+ABFRAGE: Status - Workflow Auftragsstand
+--------------------------------------------------------------------------------
+Eine Zeile je Auftrag (GROUP BY ANGVVATS_ID, WHERE Schritt_Nr >= 3). Beantwortet
+„wie viele Aufträge sind offen" im strengen Sinn — anders als Schritt 3 der
+Summenabfrage, der nur Aufträge ganz ohne Rechnung zählt.
+
+| Feldname                  | Typ     | Beschreibung                                      |
+|---------------------------|---------|---------------------------------------------------|
+| ANGVVATS_ID               | Zahl    | Auftrag (Gruppierungsschlüssel)                   |
+| Genehmigungszahl          | Text    | Genehmigungszahl des Auftrags                     |
+| Auftragssumme             | Währung | Betrag_3_Auftrag                                  |
+| Summe_Eingereicht         | Währung | Summe der eingereichten Rechnungen                |
+| Summe_Geprueft            | Währung | Summe der geprüften Rechnungsbeträge              |
+| Summe_Angewiesen          | Währung | Summe der angewiesenen Zahlungen                  |
+| Anzahl_Rechnungen         | Zahl    | Anzahl Rechnungen zum Auftrag                     |
+| Offener_Restbetrag        | Währung | Auftragssumme − Summe_Angewiesen                  |
+| Fortschritt_Prozent       | Zahl    | Zahlungsfortschritt 0–1                           |
+| Auftragsstatus            | Text    | „offen", „abgeschlossen" oder „kein Auftragswert" |
+| Ampel_Rang_Dringendster   | Zahl    | Kleinster Ampel_Rang unter den Posten des Auftrags |
+| Anzahl_Rot                | Zahl    | Anzahl roter Posten zum Auftrag                   |
+
+--------------------------------------------------------------------------------
+ABFRAGE: Status - Workflow Waisen   (Diagnose)
+--------------------------------------------------------------------------------
+Rechnungen ohne gültige Auftragszuordnung. Diese fallen aus dem LEFT JOIN der
+Basisabfrage heraus und wären sonst unsichtbar.
+
+| Feldname | Typ  | Beschreibung                                                       |
+|----------|------|--------------------------------------------------------------------|
+| Befund   | Text | „Genehmigungszahl leer" oder „Genehmigungszahl ohne Auftrag in 02_ANG_VV_ATS" |
+
+Übrige Felder direkt aus 03_RG_RGDB_ANW. Muss im Normalbetrieb leer sein.
+
 
 ================================================================================
 PFLEGE

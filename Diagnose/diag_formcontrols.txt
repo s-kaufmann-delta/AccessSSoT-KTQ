@@ -1,0 +1,74 @@
+=== Combo-Box Diagnose ===
+Formular: Eingabe ANG_VV_ATS_RG_RGDB_ANW
+Datum: 05.08.2026 11:28:11
+
+--- cboSuche ---
+  RowSource:      SELECT [02_ANG_VV_ATS].ANGVVATS_ID, [02_ANG_VV_ATS].[TypStandortname], [02_ANG_VV_ATS].BetroffenePartei, [02_ANG_VV_ATS].[Leistung-Projekt], [02_ANG_VV_ATS].AuftragvonAGam FROM 02_ANG_VV_ATS RIGHT JOIN 00_Standortbezeichnung ON [02_ANG_VV_ATS].[AktenzahlStandortnummer_BD6]=[00_Standortbezeichnung].[AktenzahlStandortnummer_BD6] ORDER BY [02_ANG_VV_ATS].[TypStandortname]; 
+  ColumnCount:    5
+  ColumnWidths:   0;1701;3402;3402;1701
+  BoundColumn:    1
+  LimitToList:    Wahr
+
+--- GewerkecodeELAKKombifeld ---
+  RowSource:      SELECT [00_ELAK Codes].ID, [00_ELAK Codes].Gewerkecode, [00_ELAK Codes].Gewerkename FROM [00_ELAK Codes] ORDER BY [00_ELAK Codes].Gewerkecode, [00_ELAK Codes].Gewerkename; 
+  ColumnCount:    3
+  ColumnWidths:   0;1440;2835
+  BoundColumn:    2
+  LimitToList:    Falsch
+
+--- Entscheidungsart ---
+  RowSource:      "VV";"EV"
+  ColumnCount:    1
+  ColumnWidths:   
+  BoundColumn:    1
+  LimitToList:    Falsch
+
+--- cboAktenzahlStandortnummer ---
+  RowSource:      SELECT [00_Standortbezeichnung].TypStandortname, [00_Standortbezeichnung].AktenzahlStandortnummer_BD6 FROM 00_Standortbezeichnung ORDER BY [00_Standortbezeichnung].TypStandortname; 
+  ColumnCount:    2
+  ColumnWidths:   0;2700
+  BoundColumn:    2
+  LimitToList:    Wahr
+
+--- BeauftragtVon ---
+  RowSource:      "DELTA";"VIVIT"
+  ColumnCount:    1
+  ColumnWidths:   
+  BoundColumn:    1
+  LimitToList:    Wahr
+
+--- Vergabeverfahren ---
+  RowSource:      "Direktvergabe";"Verhandlungsverfahren";"Offenes Verfahren";"Wettbewerblicher Dialog";"Rahmenvereinbarung"
+  ColumnCount:    1
+  ColumnWidths:   
+  BoundColumn:    1
+  LimitToList:    Wahr
+
+--- ZuweisungBudget ---
+  RowSource:      -;Sofortmassnahme;BudgetStandortbezogen;BudgetUebergeordneteLeistungen;RegionaleProgrammReserve
+  ColumnCount:    1
+  ColumnWidths:   
+  BoundColumn:    1
+  LimitToList:    Wahr
+
+--- AblageDPgeprueftVV ---
+  RowSource:      "JA";"NEIN"
+  ColumnCount:    1
+  ColumnWidths:   
+  BoundColumn:    1
+  LimitToList:    Wahr
+
+--- AblageDPAuftrag ---
+  RowSource:      "JA";"NEIN"
+  ColumnCount:    1
+  ColumnWidths:   
+  BoundColumn:    1
+  LimitToList:    Wahr
+
+--- cboTypStandortname ---
+  RowSource:      SELECT [00_Standortbezeichnung].TypStandortname, [00_Standortbezeichnung].AktenzahlStandortnummer_BD6 FROM 00_Standortbezeichnung ORDER BY [00_Standortbezeichnung].TypStandortname; 
+  ColumnCount:    2
+  ColumnWidths:   
+  BoundColumn:    1
+  LimitToList:    Falsch
+

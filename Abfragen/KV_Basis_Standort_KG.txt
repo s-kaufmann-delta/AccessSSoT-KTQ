@@ -1,0 +1,3 @@
+SELECT st.TypStandortname, st.Programmname, st.Region, st.Sortierungsnummer_Region, kg.KG_Sort, kg.KG_Code, kg.KG_Text
+FROM KV_Standorte AS st, 00_Kostengruppen AS kg;
+

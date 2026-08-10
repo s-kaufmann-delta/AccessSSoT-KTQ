@@ -44,6 +44,13 @@ Public Sub ExportAll()
     MsgBox log, vbInformation, "Export abgeschlossen"
     Exit Sub
 Abbruch:
+    If Err.Number = 9999 Then Exit Sub   ' Pfad fehlt, Meldung kam schon
+    Debug.Print "FEHLER in ExportAll"
+    Debug.Print "  Err.Number:      " & Err.Number
+    Debug.Print "  Err.Description: " & Err.Description
+    Debug.Print "  Err.Source:      " & Err.Source
+    MsgBox "Export abgebrochen:" & vbCrLf & vbCrLf & _
+           Err.Number & " - " & Err.Description, vbCritical, "Fehler"
 End Sub
 
 Public Sub ImportAll()
@@ -63,6 +70,17 @@ Public Sub ImportAll()
     MsgBox log, vbInformation, "Import abgeschlossen"
     Exit Sub
 Abbruch:
+    If Err.Number = 9999 Then Exit Sub   ' Pfad fehlt, Meldung kam schon
+    Debug.Print "FEHLER in ImportAll"
+    Debug.Print "  Err.Number:      " & Err.Number
+    Debug.Print "  Err.Description: " & Err.Description
+    Debug.Print "  Err.Source:      " & Err.Source
+    MsgBox "Import abgebrochen:" & vbCrLf & vbCrLf & _
+           Err.Number & " - " & Err.Description & vbCrLf & vbCrLf & _
+           "Bei Fehler 1004 / 'Der programmgesteuerte Zugriff auf das Visual Basic-Projekt " & _
+           "ist nicht sicher': Datei > Optionen > Trust Center > Einstellungen fuer das " & _
+           "Trust Center > Makroeinstellungen > 'Zugriff auf das VBA-Projektobjektmodell " & _
+           "vertrauen' aktivieren.", vbCritical, "Fehler"
 End Sub
 
 ' ─── QUERIES ──────────────────────────────────────────────────────────────────
@@ -70,23 +88,37 @@ End Sub
 Private Function ExportQueries() As String
     Dim db As DAO.Database
     Dim qd As DAO.QueryDef
+    Dim fso As Object
     Dim fPath As String
+    Dim berPath As String
     Dim iFile As Integer
     Dim count As Integer
     Dim log As String
 
     Set db = CurrentDb()
+    Set fso = CreateObject("Scripting.FileSystemObject")
     EnsureFolder BasePath() & "Abfragen"
 
     For Each qd In db.QueryDefs
-        If Left(qd.Name, 1) <> "~" And Left(qd.Name, 4) <> "MSys" Then
-            fPath = BasePath() & "Abfragen\" & SafeName(qd.Name) & ".txt"
+        If Left(qd.name, 1) <> "~" And Left(qd.name, 4) <> "MSys" Then
+            ' Liegt die Datei bereits unter Abfragen\Berichte\, dorthin zurueck-
+            ' schreiben. Sonst entstuende hier eine zweite Kopie im Wurzelordner;
+            ' beim naechsten Pull gewinnt die Wurzelkopie und Berichte\ driftet
+            ' still ab.
+            berPath = BasePath() & "Abfragen\Berichte\" & SafeName(qd.name) & ".txt"
+            If fso.FileExists(berPath) Then
+                fPath = berPath
+                log = log & "  Q: " & qd.name & "   (Berichte\)" & vbCrLf
+            Else
+                fPath = BasePath() & "Abfragen\" & SafeName(qd.name) & ".txt"
+                log = log & "  Q: " & qd.name & vbCrLf
+            End If
+
             iFile = FreeFile
             Open fPath For Output As #iFile
-            Print #iFile, qd.SQL
+            Print #iFile, qd.sql
             Close #iFile
             count = count + 1
-            log = log & "  Q: " & qd.Name & vbCrLf
         End If
     Next qd
 
@@ -103,6 +135,9 @@ Private Function ImportQueries() As String
     Dim line As String
     Dim iFile As Integer
     Dim count As Integer
+    Dim fehler As Integer
+    Dim lErr As Long
+    Dim sErr As String
     Dim log As String
     Dim qd As DAO.QueryDef
 
@@ -111,12 +146,12 @@ Private Function ImportQueries() As String
     Set folder = fso.GetFolder(BasePath() & "Abfragen")
 
     For Each file In folder.Files
-        If LCase(Right(file.Name, 4)) = ".txt" Then
-            qName = Left(file.Name, Len(file.Name) - 4)
+        If LCase(Right(file.name, 4)) = ".txt" Then
+            qName = Left(file.name, Len(file.name) - 4)
 
             sql = ""
             iFile = FreeFile
-            Open file.Path For Input As #iFile
+            Open file.path For Input As #iFile
             Do While Not EOF(iFile)
                 Line Input #iFile, line
                 sql = sql & line & vbCrLf
@@ -124,20 +159,52 @@ Private Function ImportQueries() As String
             Close #iFile
             sql = Trim(sql)
 
+            ' Fehler beim Setzen der SQL duerfen NICHT verschluckt werden:
+            ' scheitert qd.sql (z.B. Fehler 3078, weil eine Basistabelle fehlt),
+            ' bleibt die ALTE SQL in Access stehen. Wuerde hier trotzdem "U:"
+            ' gemeldet, sieht der Pull erfolgreich aus und tut in Wahrheit nichts.
             On Error Resume Next
             Set qd = db.QueryDefs(qName)
             If Err.Number = 0 Then
-                qd.SQL = sql
-                log = log & "  U: " & qName & vbCrLf
+                Err.Clear
+                qd.sql = sql
+                lErr = Err.Number
+                sErr = Err.Description
+                Err.Clear
+                If lErr = 0 Then
+                    log = log & "  U: " & qName & vbCrLf
+                Else
+                    log = log & "  FEHLER: " & qName & " NICHT aktualisiert (" & lErr & ")" & vbCrLf
+                    Debug.Print "FEHLER beim Aktualisieren der Abfrage '" & qName & "'"
+                    Debug.Print "  Err.Number:      " & lErr
+                    Debug.Print "  Err.Description: " & sErr
+                    Debug.Print "  Die ALTE SQL steht weiterhin in Access."
+                    fehler = fehler + 1
+                End If
             Else
                 Err.Clear
                 db.CreateQueryDef qName, sql
-                log = log & "  N: " & qName & vbCrLf
+                lErr = Err.Number
+                sErr = Err.Description
+                Err.Clear
+                If lErr = 0 Then
+                    log = log & "  N: " & qName & vbCrLf
+                Else
+                    log = log & "  FEHLER: " & qName & " NICHT erstellt (" & lErr & ")" & vbCrLf
+                    Debug.Print "FEHLER beim Erstellen der Abfrage '" & qName & "'"
+                    Debug.Print "  Err.Number:      " & lErr
+                    Debug.Print "  Err.Description: " & sErr
+                    fehler = fehler + 1
+                End If
             End If
             On Error GoTo 0
             count = count + 1
         End If
     Next file
+
+    If fehler > 0 Then
+        log = log & "  >>> " & fehler & " Abfrage(n) NICHT importiert - Details im Direktbereich (Strg+G)." & vbCrLf
+    End If
 
     ImportQueries = count & " Abfrage(n) importiert:" & vbCrLf & log & vbCrLf
 End Function
@@ -153,10 +220,10 @@ Private Function ExportMacros() As String
     EnsureFolder BasePath() & "Makros"
 
     For Each obj In CurrentProject.AllMacros
-        fPath = BasePath() & "Makros\" & SafeName(obj.Name) & ".txt"
-        Application.SaveAsText acMacro, obj.Name, fPath
+        fPath = BasePath() & "Makros\" & SafeName(obj.name) & ".txt"
+        Application.SaveAsText acMacro, obj.name, fPath
         count = count + 1
-        log = log & "  M: " & obj.Name & vbCrLf
+        log = log & "  M: " & obj.name & vbCrLf
     Next obj
 
     ExportMacros = count & " Makro(s) exportiert:" & vbCrLf & log & vbCrLf
@@ -174,9 +241,9 @@ Private Function ImportMacros() As String
     Set folder = fso.GetFolder(BasePath() & "Makros")
 
     For Each file In folder.Files
-        If LCase(Right(file.Name, 4)) = ".txt" Then
-            mName = Left(file.Name, Len(file.Name) - 4)
-            Application.LoadFromText acMacro, mName, file.Path
+        If LCase(Right(file.name, 4)) = ".txt" Then
+            mName = Left(file.name, Len(file.name) - 4)
+            Application.LoadFromText acMacro, mName, file.path
             count = count + 1
             log = log & "  M: " & mName & vbCrLf
         End If
@@ -208,10 +275,10 @@ Private Function ExportVBAModules() As String
         End Select
 
         If ext <> "" Then
-            fPath = BasePath() & "VBA\" & SafeName(comp.Name) & ext
+            fPath = BasePath() & "VBA\" & SafeName(comp.name) & ext
             comp.Export fPath
             count = count + 1
-            log = log & "  V: " & comp.Name & ext & vbCrLf
+            log = log & "  V: " & comp.name & ext & vbCrLf
         End If
     Next comp
 
@@ -228,15 +295,16 @@ Private Function ImportVBAModules() As String
     Dim count As Integer
     Dim log As String
     Dim ext As String
+    Dim codeStr As String
 
     Set fso = CreateObject("Scripting.FileSystemObject")
     Set folder = fso.GetFolder(BasePath() & "VBA")
     Set proj = Application.VBE.ActiveVBProject
 
     For Each file In folder.Files
-        ext = LCase(Right(file.Name, 4))
+        ext = LCase(Right(file.name, 4))
         If ext = ".bas" Or ext = ".cls" Then
-            modName = Left(file.Name, Len(file.Name) - 4)
+            modName = Left(file.name, Len(file.name) - 4)
 
             If modName = "modGitSync" Then
                 log = log & "  SKIP (aktiv): " & modName & vbCrLf
@@ -247,32 +315,23 @@ Private Function ImportVBAModules() As String
                     If existingComp.Type = 100 Then
                         ' Form-/Report-Modul: Code in-place ersetzen
                         existingComp.CodeModule.DeleteLines 1, existingComp.CodeModule.CountOfLines
-                        Dim iFile As Integer
-                        Dim codeStr As String
-                        Dim line As String
-                        iFile = FreeFile
-                        Open file.Path For Input As #iFile
-                        Dim skipHeader As Boolean: skipHeader = True
-                        Do While Not EOF(iFile)
-                            Line Input #iFile, line
-                            If skipHeader And Left(Trim(line), 9) = "Attribute" Then
-                                ' VBE-Header ueberspringen
-                            Else
-                                skipHeader = False
-                                codeStr = codeStr & line & vbCrLf
-                            End If
-                        Loop
-                        Close #iFile
+                        codeStr = ReadModuleCode(file.path)
                         existingComp.CodeModule.InsertLines 1, codeStr
                         log = log & "  U: " & modName & vbCrLf
                     Else
                         proj.VBComponents.Remove existingComp
-                        proj.VBComponents.Import file.Path
+                        proj.VBComponents.Import file.path
                         log = log & "  R: " & modName & vbCrLf
                     End If
+                ElseIf Left(modName, 5) = "Form_" Or Left(modName, 7) = "Report_" Then
+                    ' Zugehoeriges Formular/Bericht existiert noch nicht. Ein Import
+                    ' wuerde ein freistehendes Klassenmodul anlegen, das spaeter mit
+                    ' dem echten Formularmodul kollidiert - deshalb ueberspringen.
+                    Err.Clear
+                    log = log & "  SKIP (Objekt fehlt): " & modName & vbCrLf
                 Else
                     Err.Clear
-                    proj.VBComponents.Import file.Path
+                    proj.VBComponents.Import file.path
                     log = log & "  N: " & modName & vbCrLf
                 End If
                 On Error GoTo 0
@@ -286,13 +345,60 @@ End Function
 
 ' ─── HILFSFUNKTIONEN ──────────────────────────────────────────────────────────
 
+Private Function ReadModuleCode(fPath As String) As String
+    ' Liest eine .cls/.bas-Datei und liefert nur den Code ohne VBE-Dateikopf.
+    ' Von Access exportierte Klassenmodule beginnen mit
+    '     VERSION 1.0 CLASS
+    '     BEGIN
+    '       MultiUse = -1  'True
+    '     END
+    '     Attribute VB_Name = "..."
+    ' Wird dieser Kopf nicht entfernt, landet er als Code im Modul und das
+    ' Projekt laesst sich nicht mehr kompilieren.
+    Dim iFile As Integer
+    Dim line As String
+    Dim trimmed As String
+    Dim imKopf As Boolean
+    Dim imBeginBlock As Boolean
+    Dim code As String
+
+    imKopf = True
+    iFile = FreeFile
+    Open fPath For Input As #iFile
+    Do While Not EOF(iFile)
+        Line Input #iFile, line
+        If imKopf Then
+            trimmed = Trim(line)
+            If imBeginBlock Then
+                If UCase(trimmed) = "END" Then imBeginBlock = False
+            ElseIf UCase(Left(trimmed, 8)) = "VERSION " Then
+                ' Versionszeile ueberspringen
+            ElseIf UCase(trimmed) = "BEGIN" Then
+                imBeginBlock = True
+            ElseIf Left(trimmed, 9) = "Attribute" Then
+                ' Attribut-Zeile ueberspringen
+            ElseIf trimmed = "" Then
+                ' Leerzeile im Kopf ueberspringen
+            Else
+                imKopf = False
+                code = code & line & vbCrLf
+            End If
+        Else
+            code = code & line & vbCrLf
+        End If
+    Loop
+    Close #iFile
+
+    ReadModuleCode = code
+End Function
+
 Private Function SafeName(name As String) As String
     Dim r As String
     r = name
-    r = Replace(r, "\", "_") : r = Replace(r, "/", "_")
-    r = Replace(r, ":", "_") : r = Replace(r, "*", "_")
-    r = Replace(r, "?", "_") : r = Replace(r, """", "_")
-    r = Replace(r, "<", "_") : r = Replace(r, ">", "_")
+    r = Replace(r, "\", "_"): r = Replace(r, "/", "_")
+    r = Replace(r, ":", "_"): r = Replace(r, "*", "_")
+    r = Replace(r, "?", "_"): r = Replace(r, """", "_")
+    r = Replace(r, "<", "_"): r = Replace(r, ">", "_")
     r = Replace(r, "|", "_")
     SafeName = r
 End Function

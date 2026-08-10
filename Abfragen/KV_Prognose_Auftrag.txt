@@ -1,0 +1,12 @@
+SELECT v.ANGVVATS_ID, Trim(v.TypStandortname) AS TypStandortname, IIf(Trim(Nz(v.Kostengruppe,""))="","##",Trim(v.Kostengruppe)) AS KG_Code, Nz(lf.Leistungsfortschritt,0) AS Leistungsfortschritt, Nz(lf.Kum_Geprueft_PB01_24,0) AS Kum_Geprueft_PB01_24, IIf(Nz(lf.Leistungsfortschritt,0)>0 And Nz(lf.Kum_Geprueft_PB01_24,0)>0,
+        CCur(Round(Nz(lf.Kum_Geprueft_PB01_24,0)
+             /IIf(Nz(lf.Leistungsfortschritt,0)>0,Nz(lf.Leistungsfortschritt,0),1),2)),
+        IIf(v.AuftragvonAGam Is Null,
+            Nz(v.PB01_24GeprueftNeueAngebotssumme,0),
+            Nz(v.PB01_24GesamtAuftragssumme,0))) AS Prognose_Auftrag, IIf(Nz(lf.Leistungsfortschritt,0)>0 And Nz(lf.Kum_Geprueft_PB01_24,0)>0,
+        "Hochrechnung Leistungsfortschritt",
+        IIf(v.AuftragvonAGam Is Null,
+            "Geprueftes Angebot / VV",
+            "Auftragssumme")) AS Prognose_Quelle
+FROM [Valorisierung ANG_VV_ATS] AS v LEFT JOIN KV_LF_Aktuell AS lf ON v.ANGVVATS_ID = lf.ANGVVATS_ID;
+

@@ -1,0 +1,6 @@
+SELECT Trim(v.TypStandortname) AS TypStandortname, IIf(Trim(Nz(v.Kostengruppe,""))="","##",Trim(v.Kostengruppe)) AS KG_Code, Sum(Nz(v.PB01_24GesamtAuftragssumme,0)) AS Vergeben, Sum(Nz(v.PB01_24GeprueftNeueAngebotssumme,0)) AS Angeboten
+FROM [Valorisierung ANG_VV_ATS] AS v
+WHERE v.TypStandortname Is Not Null
+    AND Trim(v.TypStandortname) <> ""
+GROUP BY Trim(v.TypStandortname), IIf(Trim(Nz(v.Kostengruppe,""))="","##",Trim(v.Kostengruppe));
+

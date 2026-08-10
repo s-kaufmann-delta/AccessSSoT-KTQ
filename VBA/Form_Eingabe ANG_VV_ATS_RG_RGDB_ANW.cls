@@ -126,7 +126,7 @@ Private Sub SRRDBLPrint_Click()
         Exit Sub
     End If
 
-    If frmSub!rechnungTyp <> "Schlussrechnung" Then
+    If frmSub!RechnungTyp <> "Schlussrechnung" Then
         MsgBox "Es ist keine Schlussrechnung ausgewählt.", vbInformation
         Exit Sub
     End If
@@ -161,7 +161,7 @@ Private Sub TRRDBLPrint_Click()
         Exit Sub
     End If
 
-    If frmSub!rechnungTyp <> "Teilrechnung" And frmSub!rechnungTyp <> "Wertsicherung" Then
+    If frmSub!RechnungTyp <> "Teilrechnung" And frmSub!RechnungTyp <> "Wertsicherung" Then
         MsgBox "Es ist keine Teilrechnung oder Wertsicherung ausgewählt.", vbInformation
         Exit Sub
     End If
@@ -177,7 +177,7 @@ Private Sub TRRDBLPrint_Click()
         Exit Sub
     End If
 
-    rt = Nz(frmSub!rechnungTyp, "")
+    rt = Nz(frmSub!RechnungTyp, "")
     rnr = frmSub!Rechnungsnummer
     rchrono = frmSub!RechnungChronologie
 
@@ -225,5 +225,7 @@ Private Sub VorherigeRechnungButton_Click()
     DoCmd.GoToRecord , , acPrevious
 
 End Sub
+
+
 
 
