@@ -108,7 +108,8 @@ Public Sub CreateAbfrageRVAbruf()
 
     ImportQueryFromFile "RV-Abruf Grundlagendarstellung"
     ImportQueryFromFile "RV-Abruf Grundlagendarstellung - nur Bauma" & Uml("ss") & "nahmen"
-    ImportQueryFromFile "RV-Abruf Grundlagendarstellung - Bau und Dienstleistung"
+    ImportQueryFromFile "ARP-01 - RV-Abruf Grundlagendarstellung"
+    ImportQueryFromFile "UEGARP-02 - RV-Abruf Grundlagendarstellung"
 
     Debug.Print "OK: CreateAbfrageRVAbruf abgeschlossen"
     Exit Sub

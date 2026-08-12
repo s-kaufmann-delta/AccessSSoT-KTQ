@@ -29,6 +29,7 @@ Prioritäten: **P1** = Blocker | **P2** = Important | **P3** = Nice-to-have
 | B-18 | Kostenverfolgung auf Status 2 umstellen | `KV_Prognose_Offen` rechnet weiter mit `Massnahme_PPBD6_Projektrisiko`, also mit der Schätzung — auch wenn für die Maßnahme längst Positionen erfasst sind. Bewusst unangetastet gelassen, weil die Prognosekette fachlich zu klären ist (Zusammenspiel mit `04_Massnahme_Vergabe`/B-04) | 🟡 Offen |
 | B-19 | `ProjektrisikoProzentsatz` für Status-2-Maßnahmen festlegen | Laut Felddoku „PreCheck 30 %, sonst 20 %, bei Angebot 10 %". Ein Positionskatalog ist genauer als eine Schätzung, der Satz müsste sinken. Fachliche Entscheidung, keine technische — bis dahin rechnet `Risiko_Aktuell_Wert` mit dem alten Satz | 🟡 Offen |
 | B-20 | Türmaßnahmen-Katalog auf Preisbasis prüfen | `PB01_24_EHP` fordert PB 01/24 im Feldnamen ein, erzwingt es aber nicht. Stammt der Katalog aus einer anderen Preisbasis, vor dem Erfassen zurückrechnen (Muster `125,2 / BKI_2020` aus den Valorisierungsabfragen) — sonst ist der Vergleich mit `Maßnahme_PP-BD6` unbemerkt falsch | 🟡 Offen |
+| B-29 | `04_Abwicklungspakete` ins Repo aufnehmen | Neue Nachschlagetabelle in Access (Felder `BenennungAbrufpaket`, `BeschreibungAbrufpaket` zu den Kürzeln in `01_Maßnahmenliste.Abrufpaket`), noch ohne Setup-Modul, ohne Eintrag in `Datenmodell.md`. Existiert bisher nur in Access — bei einem `git clone` fehlt sie komplett | 🟡 Offen |
 
 ---
 

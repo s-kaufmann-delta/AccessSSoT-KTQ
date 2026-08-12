@@ -122,6 +122,7 @@ TABELLE: 01_Maßnahmenliste
 | Maßnahme_Themengruppe           | Text         | 255   | Thematische Gruppe der Maßnahme                          |
 | Maßnahme_Maßnahme               | Text         | 255   | Beschreibung der konkreten Maßnahme                      |
 | Dienstleistung                  | Text         | 255   | Auswahlliste ("ÖBA+"; "Andere"). Wenn hier ein Wert gesetzt ist, ist zuordenbar, ob die Maßnahme eine Dienstleistung ist oder eine Baumaßnahme. Bsp: BS-Konzepte |
+| Abrufpaket                      | Text         | 255   | Kürzel des Abrufpakets, dem der Standort/die Maßnahme zugeordnet ist (z.B. "ARP-01", "UEARP-02", ASCII). Steuert, welche RV-Abruf-Abfrage die Maßnahme anzeigt. Nachschlagetabelle mit Klartext-Bezeichnung/-Beschreibung: 04_Abwicklungspakete (BenennungAbrufpaket, BeschreibungAbrufpaket) — kein Fremdschlüssel, nur Text-Kürzel als lose Kopplung |
 | Maßnahme_Menge                  | Text         | 255   | Mengenschätzung (Freitext, z.B. "ca. 50")                |
 | Maßnahme_Einheit                | Text         | 255   | Einheit der Menge (m², Stk, psch, ...)                   |
 | Maßnahme_EHP                    | Währung      | -     | Einheitshauptpreis der Maßnahme                          |

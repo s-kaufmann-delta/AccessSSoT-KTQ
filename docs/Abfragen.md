@@ -43,9 +43,10 @@ Inbetriebnahme: **Pull** → `modSetupKostenverfolgung.SetupKostenverfolgungKomp
 | `QB - Prognose BAK nach Region und Capex.txt` | Prognose BAK nach Region + CAPEX |
 | `QB - Ueberblick Budget nach Regionen.txt` | Übersichts-Budget nach Regionen |
 | `Kostenverfolgung_KG.txt` | Datensatzquelle der drei Kostenverfolgungs-Berichte (Gesamtprogramm / Region / Standort) |
-| `RV-Abruf Grundlagendarstellung.txt` | Analog QB Region/CAPEX, ohne CAPEX-Spalten, mit `Menge_Qualität` + `Dienstleistung` |
+| `RV-Abruf Grundlagendarstellung.txt` | Analog QB Region/CAPEX, ohne CAPEX-Spalten, mit `Menge_Qualität` + `Dienstleistung` + `Abrufpaket` |
 | `RV-Abruf Grundlagendarstellung - nur Baumaßnahmen.txt` | Wie oben, gefiltert auf leere `Dienstleistung` (= Baumaßnahmen) |
-| `RV-Abruf Grundlagendarstellung - Bau und Dienstleistung.txt` | Beide Blöcke in einem Bericht (Feld `Block_Sort`/`Block_Text`) |
+| `ARP-01 - RV-Abruf Grundlagendarstellung.txt` | Wie „Bau und Dienstleistung" (Feld `Block_Sort`/`Block_Text`), zusätzlich gefiltert auf `Abrufpaket="ARP-01"`. Ehemals `RV-Abruf Grundlagendarstellung - Bau und Dienstleistung.txt`; „- Bau und Dienstleistung" im Namen entfernt, da Access-Objektnamen auf 64 Zeichen begrenzt sind (Fehler 3125) |
+| `UEGARP-02 - RV-Abruf Grundlagendarstellung.txt` | Wie oben, gefiltert auf `Abrufpaket="UEARP-02"`. Abfragename ASCII (`UEGARP-02`) und ohne „- Bau und Dienstleistung" (Längenlimit); der Filterwert im Feld `Abrufpaket` ist ebenfalls ASCII (`UEARP-02`), nicht `ÜGARP-02` — Access-Textvergleich ist exakt, ein Ü/E-Tippfehler lieferte zunächst 0 Zeilen (`backlog.md`). Zugehöriger Bericht ist eine Kopie des ARP-01-Berichts mit umgehängter Datensatzquelle |
 | `Rechnungsdeckblatt SR.txt` / `Rechnungsdeckblatt TR.txt` | Rechnungsdeckblätter |
 | `Vergabevorschläge.txt` | Vergabevorschläge |
 | `Warnschreiben - Prognose BAK nach Region und Capex.txt` | Warnschreiben BAK nach Region + CAPEX |

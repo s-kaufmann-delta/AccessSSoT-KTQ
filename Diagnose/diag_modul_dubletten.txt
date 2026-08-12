@@ -1,0 +1,184 @@
+=== Modulinventur und Public-Dubletten ===
+Datum: 12.08.2026 10:41:09
+
+--- Form_Eingabe ANG_VV_ATS_RG_RGDB_ANW  (Typ 100, 224 Zeilen, 0 Deklarationszeilen)
+      Private Sub cboTypStandortname_AfterUpdate()
+      Private Sub cboSuche_AfterUpdate()
+      Private Sub cmdVVneu_Click()
+      Private Sub NeuesteRechnungButton_Click()
+      Private Sub NeueRechnungButton_Click()
+      Private Sub RechnungKopierenButton_Click()
+      Private Sub NaechsteRechnungButton_Click()
+      Private Sub SRRDBLPrint_Click()
+      Private Sub TRRDBLPrint_Click()
+      Private Sub VergabevorschlagPrint_Click()
+      Private Sub VorherigeRechnungButton_Click()
+
+--- Report_Rechnungsdeckblatt TR  (Typ 100, 6 Zeilen, 1 Deklarationszeilen)
+      Private Sub Report_Load()
+
+--- Form_sfrm_Massnahme_Vergabe  (Typ 100, 181 Zeilen, 21 Deklarationszeilen)
+      Private Sub Form_BeforeUpdate(Cancel As Integer)
+      Private Sub Massnahme_ID_AfterUpdate()
+      Private Sub Anteil_Prozent_AfterUpdate()
+      Private Function U(sKuerzel As String) As String
+
+--- Report_Factsheet - Standortbericht  (Typ 100, 6 Zeilen, 1 Deklarationszeilen)
+      Private Sub Gruppenkopf1_Format(Cancel As Integer, FormatCount As Integer)
+
+--- modGitSync  (Typ 1, 478 Zeilen, 9 Deklarationszeilen)
+      Private Function BasePath() As String
+      Private Function RepoExists() As Boolean
+      Private Sub AssertRepoExists()
+      Public Sub ExportAll()
+      Public Sub ImportAll()
+      Private Function ExportQueries() As String
+      Private Function ImportQueries() As String
+      Private Function ExportMacros() As String
+      Private Function ImportMacros() As String
+      Private Function ExportVBAModules() As String
+      Private Function ImportVBAModules() As String
+      Private Function VBNameAusDatei(fPath As String) As String
+      Private Function ReadModuleCode(fPath As String) As String
+      Private Function SafeName(name As String) As String
+      Private Sub EnsureFolder(path As String)
+
+--- modBerichtStatusDashboard  (Typ 1, 785 Zeilen, 46 Deklarationszeilen)
+      Public Sub SetupStatusDashboardKomplett()
+      Public Sub SetupFelderZahlungsziel()
+      Private Sub AddFieldIfMissing(db As DAO.Database, sTabelle As String, _
+      Public Sub CreateAbfragenStatusDashboard()
+      Public Sub CreateBerichtStatusDashboard()
+      Private Sub SafeCreateGroupLevel(sRpt As String, sExpr As String, _
+      Private Sub BauBerichtskopf(sRpt As String)
+      Private Sub BauSeitenkopf(sRpt As String)
+      Private Function KopfLabel(sRpt As String, sText As String, _
+      Private Sub BauGruppenkopf(sRpt As String)
+      Private Sub BauDetail(sRpt As String)
+      Private Sub KetteText(sRpt As String, sFeld As String, iPos As Integer)
+      Private Sub DeltaText(sRpt As String, sFeld As String, iPos As Integer)
+      Private Sub SetzeAmpelBedingungen(c As Control)
+      Private Sub BauBerichtsfuss(sRpt As String)
+      Private Function SAEULE_BASIS() As Long
+      Private Sub SaeulenSegment(sRpt As String, sName As String, lLeft As Long, lFarbe As Long)
+      Private Sub BauSeitenfuss(sRpt As String)
+      Private Function BerichtsModulCode() As String
+      Private Function NeuText(sRpt As String, iSection As Integer, sSource As String, _
+      Private Function NeuLabel(sRpt As String, iSection As Integer, sText As String, _
+      Private Sub ImportQueryFromBerichte(sQName As String)
+      Private Sub SetFieldProp(fld As DAO.Field, sName As String, iType As Integer, vValue As Variant)
+      Private Function U(sKuerzel As String) As String
+
+--- modDiagnostics  (Typ 1, 467 Zeilen, 5 Deklarationszeilen)
+      Public Sub ExportModulDublettenDiag()
+      Private Function ProcNameAusZeile(zeile As String) As String
+      Public Sub ExportFelderStatus2Diag()
+      Public Sub ExportTabellenfelderDiag()
+      Public Sub ExportFeldDienstleistungDiag()
+      Public Sub ExportFormControlDiag()
+      Private Function PropOrMissing(fld As DAO.Field, sName As String) As String
+
+--- modGanttStandort  (Typ 1, 979 Zeilen, 98 Deklarationszeilen)
+      Public Sub SetupGanttStandort()
+      Public Sub GanttZeichnen(rpt As Report)
+      Public Sub GanttPositionenAusgeben()
+      Private Function XPos(lAchseLeft As Long, lAchseBreite As Long, i As Long) As Long
+      Private Function QuartalIndex(d As Date, rpt As Report) As Long
+      Private Function QuartalText(i As Long) As String
+      Private Function FeldGebunden(rpt As Report, sFeld As String) As Boolean
+      Private Function FeldWert(rpt As Report, sFeld As String) As Variant
+      Private Function RahmenHolen(rpt As Report, iSek As Integer) As Control
+      Private Function ZielSektion(rpt As Report, ByRef sName As String) As Integer
+      Private Sub PapierPruefen(rpt As Report, lL As Long, lB As Long)
+      Private Sub SektionshoeheSichern(rpt As Report, iSek As Integer, lT As Long, lH As Long)
+      Private Sub AlteElementeLoeschen(rpt As Report)
+      Private Sub BauRaster(rpt As Report, iSek As Integer, lL As Long, lT As Long, _
+      Private Sub BauBeschriftung(rpt As Report, iSek As Integer, lL As Long, lT As Long, _
+      Private Sub BauDatumsfelder(rpt As Report, iSek As Integer, lL As Long, lT As Long)
+      Private Sub BauBalken(rpt As Report, iSek As Integer, lL As Long, lT As Long, _
+      Private Sub ModulAufrufSicherstellen(rpt As Report, iSek As Integer, sSek As String)
+      Private Sub AltenAufrufEntfernen(md As Object, sSoll As String)
+      Private Function BerichtExistiert(sName As String) As Boolean
+      Private Sub BerichteAuflisten()
+      Private Function FeldExistiert(sTabelle As String, sFeld As String) As Boolean
+      Private Sub DatenquellePruefen()
+      Private Function U(sKuerzel As String) As String
+
+--- modSetupFelder  (Typ 1, 216 Zeilen, 11 Deklarationszeilen)
+      Public Sub SetupDienstleistungKomplett()
+      Public Sub SetupFeldDienstleistung()
+      Public Sub CreateAbfrageRVAbruf()
+      Private Sub ImportQueryFromFile(sQName As String)
+      Private Sub SetFieldProp(fld As DAO.Field, sName As String, iType As Integer, vValue As Variant)
+      Private Function QueryExists(sName As String) As Boolean
+      Private Function Uml(sKuerzel As String) As String
+
+--- modSetupKostenverfolgung  (Typ 1, 592 Zeilen, 24 Deklarationszeilen)
+      Public Sub SetupKostenverfolgungKomplett()
+      Public Sub CreateTabelleKostengruppen()
+      Private Function KGText(iKG As Integer) As String
+      Private Sub UpdateKGTexte(db As DAO.Database)
+      Private Sub SeedKG(db As DAO.Database, lSort As Long, sCode As String, sText As String)
+      Public Sub CreateTabelleMassnahmeVergabe()
+      Private Sub AddRelation(sName As String, sPrimary As String, sPrimFld As String, _
+      Public Sub SetupFeldLeistungsfortschritt()
+      Public Sub CreateFormMassnahmeVergabe()
+      Private Sub InsertFormCode(frm As Form)
+      Public Sub ImportAbfrageKostenverfolgung()
+      Private Sub ImportQueryFromBerichte(sQName As String)
+      Private Function TableExists(sName As String) As Boolean
+      Private Function FieldExists(sTable As String, sField As String) As Boolean
+      Private Function FormExists(sName As String) As Boolean
+      Private Sub SetTableFieldDesc(sTable As String, sField As String, sDesc As String)
+      Private Sub SetFieldProp(fld As DAO.Field, sName As String, iType As Integer, vValue As Variant)
+      Private Function Uml(sKuerzel As String) As String
+
+--- modSetupStatus2  (Typ 1, 924 Zeilen, 37 Deklarationszeilen)
+      Public Sub SetupStatus2Komplett()
+      Public Sub PruefeIndexMassnahmenliste()
+      Public Sub CreateTabelleStatus2()
+      Private Sub SetzeFeldeigenschaften(td As DAO.TableDef)
+      Private Function EinheitenListe() As String
+      Private Sub EnsureIDSpalte()
+      Private Sub AddSpalte(sFeld As String, sTyp As String)
+      Private Sub EnsurePrimaerschluessel()
+      Public Sub CreateBeziehungStatus2()
+      Public Sub ImportAbfragenStatus2()
+      Private Sub ImportQueryFromRepo(sQName As String, sUnterordner As String)
+      Public Sub CreateFormStatus2Unter()
+      Private Function NeuFeld(sForm As String, sFeld As String, lLeft As Long, _
+      Public Sub CreateFormStatus2Haupt()
+      Public Function SqlRegionen() As String
+      Public Function SqlStandorte(sRegion As String) As String
+      Public Function SqlMassnahmen(sStandort As String) As String
+      Private Function NeuLabel(sForm As String, sText As String, lLeft As Long, _
+      Private Function NeuKombi(sForm As String, sName As String, lLeft As Long, _
+      Private Function NeuAnzeige(sForm As String, sName As String, lLeft As Long, _
+      Private Function ML() As String
+      Private Sub InsertFormCode(frm As Form, sFormName As String)
+      Private Sub AddRelation(sName As String, sPrimary As String, sPrimFld As String, _
+      Private Sub SetFeldBeschreibung(td As DAO.TableDef, sFeld As String, sDesc As String)
+      Private Sub SetFeldProp2(td As DAO.TableDef, sFeld As String, sName As String, _
+      Private Sub SetFeldPflicht(td As DAO.TableDef, sFeld As String)
+      Private Sub SetFieldProp(fld As DAO.Field, sName As String, iType As Integer, vValue As Variant)
+      Private Function TableExists(sName As String) As Boolean
+      Private Function FormExists(sName As String) As Boolean
+      Private Function Uml(sKuerzel As String) As String
+
+--- Form_sfrm_Massnahme_Status2  (Typ 100, 100 Zeilen, 18 Deklarationszeilen)
+      Private Sub Form_BeforeInsert(Cancel As Integer)
+      Private Sub Form_BeforeUpdate(Cancel As Integer)
+      Private Sub Form_AfterUpdate()
+      Private Sub Form_AfterDelConfirm(Status As Integer)
+      Private Sub ParentSummen()
+
+--- Form_frm_Massnahmen_Status2  (Typ 100, 162 Zeilen, 22 Deklarationszeilen)
+      Private Sub Form_Load()
+      Private Sub cboRegion_AfterUpdate()
+      Private Sub cboStandort_AfterUpdate()
+      Private Sub cboMassnahme_AfterUpdate()
+      Public Sub SummenAktualisieren()
+      Private Sub UnterformularFreigeben()
+
+=== PUBLIC-DUBLETTEN (Ursache 'Mehrdeutiger Name') ===
+  keine - das Projekt sollte fehlerfrei kompilieren

@@ -1,0 +1,47 @@
+=== Feldinventur 01a_MassnahmenlisteStatus2 ===
+Datum: 12.08.2026 10:41:19
+
+Erwartet nach dem Setup: 10 Felder.
+Typcodes: 4=Long  5=Currency  7=Double  10=Text  12=LongText/Memo
+'gefuellt' zeigt, in wie vielen Datensaetzen ein Wert steht.
+
+Anzahl Felder:  10
+Datensaetze:    0
+
+>ID<
+    Typ: 4   Size: 4   Required: Falsch
+    gefuellt: 0 von 0
+>Massnahme_ID<
+    Typ: 4   Size: 4   Required: Wahr
+    gefuellt: 0 von 0
+>Positionsnummer<
+    Typ: 10   Size: 50   Required: Falsch
+    gefuellt: 0 von 0
+>Kurztext<
+    Typ: 10   Size: 255   Required: Falsch
+    gefuellt: 0 von 0
+>Langtext<
+    Typ: 12   Size: 0   Required: Falsch
+    gefuellt: 0 von 0
+>Menge<
+    Typ: 7   Size: 8   Required: Falsch
+    gefuellt: 0 von 0
+>Einheit<
+    Typ: 10   Size: 20   Required: Falsch
+    gefuellt: 0 von 0
+>PB01_24_EHP<
+    Typ: 5   Size: 8   Required: Falsch
+    gefuellt: 0 von 0
+>PB01_24_Nebenkosten<
+    Typ: 5   Size: 8   Required: Falsch
+    gefuellt: 0 von 0
+>Anmerkung<
+    Typ: 10   Size: 255   Required: Falsch
+    gefuellt: 0 von 0
+
+--- Indizes ---
+>PrimaryKey<  Felder=+ID  Primary=Wahr  Unique=Wahr
+>rel_Status2_Massnahme<  Felder=+Massnahme_ID  Primary=Falsch  Unique=Falsch
+
+--- Waisenpruefung (muss 0 sein) ---
+  nicht ermittelbar (3078 Das Microsoft Access-Datenbankmodul findet die Eingabetabelle oder Abfrage '[01a_MassnahmenlisteStatus2] AS z LEFT JOIN [01_Maßnahmenliste] AS m ON z.Massnahme_ID = m.ID' nicht. Stellen Sie sicher, dass sie vorhanden ist und der Name richtig eingegeben wurde.)
