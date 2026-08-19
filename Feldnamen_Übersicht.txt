@@ -323,7 +323,9 @@ modGitSync nicht. Positionssumme = PP + PB01_24_Nebenkosten.
 | Einheit             | Text          | 20    | Mengeneinheit (Stk, m², m³, lfm, kg, t, psch, h); Werteliste, LimitToList=False   |
 | PB01_24_EHP         | Währung       | -     | Einheitshauptpreis der Position, Preisbasis 01/24. Andere Preisbasis vorher zurückrechnen |
 | PB01_24_Nebenkosten | Währung       | -     | Nebenkosten der Position als absoluter Betrag, Preisbasis 01/24                   |
-| Anmerkung           | Text          | 255   | Freitext zu Annahmen und Rückfragen                                              |
+| Risiko_Prozentsatz  | Zahl (Double) | -     | Risikosatz der Position (0-1), analog Maßnahme_ProjektrisikoProzentsatz. Standard 0% |
+| Menge_Qualitaet     | Text          | 255   | Qualitative Einschätzung der Mengenangabe dieser Position (analog Maßnahme_Menge_Qualität) |
+| AnmerkungQualitaet  | Text          | 255   | Freitext zu Annahmen und Rückfragen zu Menge/Qualität dieser Position (vormals "Anmerkung") |
 
 Die Preisbasis steht im Feldnamen, nicht nur in der Beschreibung: ein Feld namens
 "EHP" lädt dazu ein, einen Preis aus einem aktuellen Angebot einzutragen, und der
@@ -348,6 +350,7 @@ Beträge bleiben Zahlen (kein Format(...)), damit Summe() im Berichtsfuß funkti
 | PP_Status2_Wert         | Zahl (Double) | Summe Menge × PB01_24_EHP über alle Positionen der Maßnahme         |
 | Nebenkosten_Status2_Wert| Zahl (Double) | Summe PB01_24_Nebenkosten über alle Positionen der Maßnahme         |
 | Summe_Status2_Wert      | Zahl (Double) | PP_Status2_Wert + Nebenkosten_Status2_Wert - der maßgebliche Betrag |
+| Risiko_Status2_Wert     | Zahl (Double) | Summe Positionssumme × Risiko_Prozentsatz über alle Positionen - absoluter Risikobetrag, kein Satz |
 
 Nz() innerhalb der Summe ist zwingend: ohne es macht eine Zeile mit leerer Menge
 den ganzen Ausdruck zu Null und verschluckt auch ihre Nebenkosten.
@@ -571,6 +574,7 @@ Bericht die numerischen Felder PP_BD6_Wert und PPBD6_Projektrisiko_Wert verwende
 | Massnahme_ID                    | Zahl    | 01_Maßnahmenliste.ID – Join-Schlüssel zu Status2_Massnahme_Summe   |
 | Status2_Anzahl                  | Zahl    | Anzahl erfasster Status-2-Positionen; 0 = nur Schätzung vorhanden  |
 | Summe_Status2_Wert              | Zahl    | Summe der Positionen (Menge × EHP + Nebenkosten), 0 wenn keine     |
+| Risiko_Status2_Wert             | Zahl    | Summe der positionsbezogenen Risikobeträge (Positionssumme × Risiko_Prozentsatz je Position), 0 wenn keine Positionen |
 | PP_Aktuell_Wert                 | Zahl    | Maßgeblicher Betrag: Positionssumme wenn Status2_Anzahl > 0, sonst PP_BD6_Wert |
 | Kostenstand                     | Text    | "Status 2 (Positionen)" bzw. "Status 1 (Schätzung BD6)" – zeigt, welcher Ast griff |
 
@@ -599,8 +603,12 @@ Dienstleistung – diese Zeilen sind aber keine Baumaßnahmen und müssen raus.
 
 
 ================================================================================
-ABFRAGE: RV-Abruf Grundlagendarstellung - Bau und Dienstleistung
+ABFRAGE: ARP-01 - RV-Abruf Grundlagendarstellung (Muster für UEGARP-02)
 ================================================================================
+Ehemals "RV-Abruf Grundlagendarstellung - Bau und Dienstleistung", umbenannt
+wegen Access' 64-Zeichen-Grenze für Objektnamen. UEGARP-02 ist strukturell
+identisch, filtert nur auf Abrufpaket="UEARP-02" statt "ARP-01".
+
 Basis für den kombinierten Bericht: je Standort erst die Baumaßnahmen mit
 Zwischensumme, danach die Dienstleistungs-Maßnahmen (ÖBA+ / Andere) mit eigener
 Zwischensumme. Aufsatz auf "RV-Abruf Grundlagendarstellung" (SELECT b.*) plus
@@ -610,18 +618,20 @@ zwei Blockfelder. Die Trennung Bau/Dienstleistung liegt UNTER TypStandortname.
 |------------|------|------------------------------------------------------------------|
 | Block_Sort | Zahl | Sortier-/Gruppierschlüssel: 1 = Baumaßnahmen, 2 = Dienstleistungen |
 | Block_Text | Text | Blocküberschrift: "Baumaßnahmen" bzw. "Dienstleistungen (ÖBA+ / Andere)" |
-| Risiko_Prozentsatz | Zahl | Normierter Risikosatz (0–1); für Dienstleistungen immer 0 |
+| Risiko_Prozentsatz | Zahl | Normierter Risikosatz (0–1) der Maßnahme (Status 1); für Dienstleistungen immer 0 |
 | Risiko_Wert | Zahl | PP_BD6_Wert × Risiko_Prozentsatz – Risiko auf Basis der Schätzung |
 | PP_BD6_inkl_Risiko_Wert | Zahl | PP_BD6_Wert × (1 + Risiko_Prozentsatz) |
-| Risiko_Aktuell_Wert | Zahl | PP_Aktuell_Wert × Risiko_Prozentsatz – Risiko auf Basis der Positionen, sobald Status 2 |
-| PP_Aktuell_inkl_Risiko_Wert | Zahl | PP_Aktuell_Wert × (1 + Risiko_Prozentsatz) |
+| Risiko_Aktuell_Wert | Zahl | Sobald Status2_Anzahl > 0: Risiko_Status2_Wert (Summe der positionsbezogenen Risikobeträge). Sonst PP_Aktuell_Wert × Risiko_Prozentsatz |
+| PP_Aktuell_inkl_Risiko_Wert | Zahl | PP_Aktuell_Wert + Risiko_Aktuell_Wert |
 
 Alle übrigen Felder identisch mit der Basisabfrage.
 
-Der Risikosatz bleibt bei Status 2 vorerst derselbe. Ein Positionskatalog ist
-genauer als eine Schätzung, laut Felddoku müsste ProjektrisikoProzentsatz dann
-sinken (PreCheck 30 %, sonst 20 %, bei Angebot 10 %) – das ist eine fachliche
-Festlegung und bewusst noch nicht umgesetzt.
+Risiko bei Status 2: nicht mehr ein Satz auf die Maßnahme, sondern je Position
+einzeln erfasst und aufsummiert (01a_MassnahmenlisteStatus2.Risiko_Prozentsatz,
+Standard 0%). Einzelne Positionen tragen meist kein oder ein geringeres Risiko
+als die grobe Schätzung der Maßnahme – der Maßnahmenwert ProjektrisikoProzentsatz
+ist dann nicht mehr aktuell. Risiko_Aktuell_Wert schaltet deshalb wie PP_Aktuell_Wert
+automatisch um, sobald Positionen existieren.
 
 Filter: [Maßnahme_Priorisierung_PS+BD6] Is Not Null – schließt die Standorte ohne
 jede Maßnahme aus, die der LEFT JOIN der Basisabfrage mitliefert. Ohne diesen
@@ -629,6 +639,64 @@ Filter würden sie mangels Dienstleistung als Baumaßnahmen gezählt.
 
 Zwischensummen im Bericht über PP_BD6_Wert / PPBD6_Projektrisiko_Wert bilden,
 nicht über die gleichnamigen Format(...)-Textfelder.
+
+
+================================================================================
+ABFRAGE: RV-Abruf Status2 Positionen
+================================================================================
+Granulare Sicht: eine Zeile je Position aus 01a_MassnahmenlisteStatus2, mit
+Standort-/Maßnahmenkontext aus "RV-Abruf Grundlagendarstellung" und Vergleich
+zur Schätzung der Maßnahme (PP_BD6_Wert). Nur Maßnahmen mit mindestens einer
+Position (INNER JOIN).
+
+| Feldname               | Typ           | Beschreibung                                                       |
+|-------------------------|---------------|--------------------------------------------------------------------|
+| Programmname            | Text          | Aus 00_Standortbezeichnung                                          |
+| Region                  | Text          | Aus 00_Standortbezeichnung                                          |
+| [TypStandortname]       | Text          | Eindeutiger Standortname                                            |
+| Massnahme_ID            | Zahl          | 01_Maßnahmenliste.ID                                                |
+| [Maßnahme_Maßnahme]     | Text          | Maßnahmenbeschreibung                                               |
+| PP_BD6_Wert             | Zahl          | Schätzung der Maßnahme (Status 1) – Vergleichswert                 |
+| Status2_ID              | Zahl          | 01a_MassnahmenlisteStatus2.ID der Position                          |
+| Positionsnummer         | Text          | LV-Positionsnummer innerhalb der Maßnahme                           |
+| Kurztext                | Text          | Kurzbezeichnung der Position                                        |
+| Langtext                | Memo          | Ausführliche Leistungsbeschreibung                                  |
+| Menge                   | Zahl          | Menge der Position                                                  |
+| Einheit                 | Text          | Mengeneinheit                                                       |
+| PB01_24_EHP             | Währung       | Einheitshauptpreis der Position, PB 01/24                          |
+| PB01_24_Nebenkosten     | Währung       | Nebenkosten der Position, PB 01/24                                  |
+| PP                      | Zahl          | Menge × PB01_24_EHP                                                 |
+| Positionssumme          | Zahl          | PP + PB01_24_Nebenkosten                                            |
+| Risiko_Prozentsatz      | Zahl          | Risikosatz dieser Position (0–1)                                    |
+| Risiko_Positionswert    | Zahl          | Positionssumme × Risiko_Prozentsatz – Risikobetrag dieser Position  |
+| Menge_Qualitaet         | Text          | Qualitative Einschätzung der Mengenangabe dieser Position           |
+| AnmerkungQualitaet      | Text          | Freitext zu Annahmen/Rückfragen dieser Position                     |
+
+
+================================================================================
+ABFRAGE: RV-Abruf Status2 Vergleich
+================================================================================
+Maßnahmenebene: eine Zeile je Maßnahme, die bereits Status-2-Positionen hat.
+Zeigt Schätzung (Status 1) und Positionssumme (Status 2) inkl. Risiko
+nebeneinander zum Vergleich. Quelle: "RV-Abruf Grundlagendarstellung",
+gefiltert auf Status2_Anzahl > 0.
+
+| Feldname             | Typ  | Beschreibung                                                          |
+|-----------------------|------|------------------------------------------------------------------------|
+| Programmname          | Text | Aus 00_Standortbezeichnung                                            |
+| Region                | Text | Aus 00_Standortbezeichnung                                            |
+| [TypStandortname]     | Text | Eindeutiger Standortname                                               |
+| Massnahme_ID          | Zahl | 01_Maßnahmenliste.ID                                                   |
+| [Maßnahme_Maßnahme]   | Text | Maßnahmenbeschreibung                                                  |
+| Kostenstand           | Text | Immer "Status 2 (Positionen)" wegen des Filters                       |
+| PP_BD6_Wert           | Zahl | Schätzung der Maßnahme (Status 1)                                      |
+| Risiko_BD6_Wert       | Zahl | PP_BD6_Wert × ProjektrisikoProzentsatz – Risiko auf Basis der Schätzung |
+| Status2_Anzahl        | Zahl | Anzahl erfasster Positionen                                            |
+| Summe_Status2_Wert    | Zahl | Positionssumme (Status 2)                                              |
+| Risiko_Status2_Wert   | Zahl | Summe der positionsbezogenen Risikobeträge (Status 2)                  |
+| PP_Aktuell_Wert        | Zahl | = Summe_Status2_Wert (da Status2_Anzahl > 0 gefiltert)                |
+| Risiko_Aktuell_Wert    | Zahl | = Risiko_Status2_Wert (da Status2_Anzahl > 0 gefiltert)               |
+| Differenz_Wert        | Zahl | PP_Aktuell_Wert − PP_BD6_Wert – Abweichung Positionssumme zur Schätzung |
 
 
 ================================================================================

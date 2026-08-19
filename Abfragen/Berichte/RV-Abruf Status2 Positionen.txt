@@ -1,0 +1,3 @@
+SELECT p.Programmname, p.Region, p.[TypStandortname], p.Massnahme_ID, p.[Maﬂnahme_Maﬂnahme], p.PP_BD6_Wert, z.ID AS Status2_ID, z.Positionsnummer, z.Kurztext, z.Langtext, z.Menge, z.Einheit, z.PB01_24_EHP, z.PB01_24_Nebenkosten, Nz(z.Menge,0)*Nz(z.PB01_24_EHP,0) AS PP, Nz(z.Menge,0)*Nz(z.PB01_24_EHP,0)+Nz(z.PB01_24_Nebenkosten,0) AS Positionssumme, z.Risiko_Prozentsatz, (Nz(z.Menge,0)*Nz(z.PB01_24_EHP,0)+Nz(z.PB01_24_Nebenkosten,0))*Nz(z.Risiko_Prozentsatz,0) AS Risiko_Positionswert, z.Menge_Qualitaet, z.AnmerkungQualitaet
+FROM [01a_MassnahmenlisteStatus2] AS z INNER JOIN [RV-Abruf Grundlagendarstellung] AS p ON z.Massnahme_ID = p.Massnahme_ID
+ORDER BY p.Programmname, p.Region, p.[TypStandortname], p.[Maﬂnahme_Maﬂnahme], z.Positionsnummer;

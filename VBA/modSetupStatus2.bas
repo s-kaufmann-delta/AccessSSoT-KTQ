@@ -9,7 +9,7 @@ Option Explicit
 '  genaue Positionen ERSETZT, nicht ergaenzt. Sobald fuer eine Massnahme
 '  Positionen erfasst sind, gilt deren Summe statt Massnahme_PP-BD6.
 '  Umgesetzt in der Abfrage Status2_Massnahme_Summe und den Feldern
-'  PP_Aktuell_Wert / Kostenstand in RV-Abruf Grundlagendarstellung.
+'  PP_Aktuell_Wert / AktuellsterKostenstand in RV-Abruf Grundlagendarstellung.
 '
 '  Legt an bzw. ergaenzt:
 '    - Tabelle   01a_MassnahmenlisteStatus2  (Felder, Beschreibungen, PK)
@@ -60,10 +60,10 @@ Public Sub SetupStatus2Komplett()
            "N" & Uml("ae") & "chste Schritte:" & vbCrLf & _
            "1. Formular " & F_MAIN & " " & Uml("oe") & "ffnen und eine Testposition erfassen." & vbCrLf & _
            "2. Pr" & Uml("ue") & "fen, dass " & Q_SUMME & " die Summe liefert." & vbCrLf & _
-           "3. In RV-Abruf Grundlagendarstellung pr" & Uml("ue") & "fen, dass Kostenstand" & vbCrLf & _
+           "3. In RV-Abruf Grundlagendarstellung pr" & Uml("ue") & "fen, dass AktuellsterKostenstand" & vbCrLf & _
            "   fuer die Testma" & Uml("ss") & "nahme auf 'Status 2 (Positionen)' springt." & vbCrLf & vbCrLf & _
-           "Die drei RV-Abruf-Berichte zeigen weiterhin PP_BD6_Wert. Das Umbinden" & vbCrLf & _
-           "auf PP_Aktuell_Wert ist ein eigener Schritt im Berichtsentwurf." & vbCrLf & vbCrLf & _
+           "Die RV-Abruf-Berichte zeigen weiterhin PP_BD6_Wert. Das Umbinden" & vbCrLf & _
+           "auf PP_Aktuell_Wert / Risiko_Aktuell_Wert ist ein eigener Schritt im Berichtsentwurf." & vbCrLf & vbCrLf & _
            "Details im Direktbereich (Strg+G).", vbInformation
     Exit Sub
 ErrHandler:
@@ -164,7 +164,10 @@ Public Sub CreateTabelleStatus2()
     AddSpalte "Einheit", "TEXT(20)"
     AddSpalte "PB01_24_EHP", "CURRENCY"
     AddSpalte "PB01_24_Nebenkosten", "CURRENCY"
-    AddSpalte "Anmerkung", "TEXT(255)"
+    AddSpalte "Risiko_Prozentsatz", "DOUBLE"
+    AddSpalte "Menge_Qualitaet", "TEXT(255)"
+    RenameSpalteAnmerkung
+    AddSpalte "AnmerkungQualitaet", "TEXT(255)"
 
     EnsurePrimaerschluessel
 
@@ -228,8 +231,83 @@ Private Sub SetzeFeldeigenschaften(td As DAO.TableDef)
         "Nebenkosten der Position als absoluter Betrag, Preisbasis 01/24."
     SetFeldProp2 td, "PB01_24_Nebenkosten", "Format", dbText, "Currency"
 
-    SetFeldBeschreibung td, "Anmerkung", _
-        "Freitext zu Annahmen und R" & Uml("ue") & "ckfragen."
+    SetFeldBeschreibung td, "Risiko_Prozentsatz", _
+        "Risikosatz der Position (0-1), analog " & sM & "_ProjektrisikoProzentsatz. Standard 0%."
+    SetFeldProp2 td, "Risiko_Prozentsatz", "DefaultValue", dbText, "0"
+    SetFeldProp2 td, "Risiko_Prozentsatz", "Format", dbText, "Percent"
+
+    SetFeldBeschreibung td, "Menge_Qualitaet", _
+        "Qualitative Einschaetzung der Mengenangabe dieser Position (analog " & sM & "_Menge_Qualitaet)."
+
+    SetFeldBeschreibung td, "AnmerkungQualitaet", _
+        "Freitext zu Annahmen und R" & Uml("ue") & "ckfragen zu Menge/Qualit" & Uml("ae") & "t dieser Position."
+End Sub
+
+Private Sub RenameSpalteAnmerkung()
+    ' Anmerkung -> AnmerkungQualitaet, analog zum gleichnamigen Feld in
+    ' 01_Massnahmenliste. Idempotent: laeuft nur, wenn das alte Feld noch da
+    ' ist und das neue noch nicht - sonst waere ein zweiter Lauf ein Fehler.
+    ' DAO-Rename statt "ALTER TABLE ... RENAME COLUMN": Letzteres liefert in
+    ' dieser Jet-Engine Fehler 3293 (Syntaxfehler) - RENAME COLUMN wird nicht
+    ' von jeder Access-/Jet-Version unterstuetzt.
+    Dim db As DAO.Database
+    Dim td As DAO.TableDef
+    Dim hatAlt As Boolean
+    Dim hatNeu As Boolean
+    Dim hatNeuMitDaten As Boolean
+    Dim f As DAO.Field
+
+    Set db = CurrentDb()
+    Set td = db.TableDefs(T_S2)
+
+    For Each f In td.Fields
+        If StrComp(f.Name, "Anmerkung", vbTextCompare) = 0 Then hatAlt = True
+        If StrComp(f.Name, "AnmerkungQualitaet", vbTextCompare) = 0 Then hatNeu = True
+    Next f
+
+    If Not hatAlt Then
+        ' Kein Altfeld (mehr) vorhanden - nichts umzubenennen. AddSpalte legt
+        ' AnmerkungQualitaet an, falls sie noch fehlt.
+        Exit Sub
+    End If
+
+    If hatNeu Then
+        ' AnmerkungQualitaet existiert bereits UND Anmerkung ist noch da: das
+        ' ist der Rest eines fehlgeschlagenen Rename-Versuchs (3293), bei dem
+        ' AddSpalte die Zielspalte leer nachgelegt hat. Erst pruefen, ob sie
+        ' wirklich leer ist - sonst wuerden echte Daten durch das Umbenennen
+        ' unten stillschweigend verworfen.
+        If Nz(DCount("*", "[" & T_S2 & "]", "[AnmerkungQualitaet] Is Not Null And [AnmerkungQualitaet]<>''"), 0) > 0 Then
+            Debug.Print "  WARNUNG: Anmerkung UND AnmerkungQualitaet mit Daten vorhanden - " & _
+                        "manuell pruefen, kein automatisches Zusammenfuehren."
+            Exit Sub
+        End If
+        db.TableDefs.Refresh
+        Set td = db.TableDefs(T_S2)
+        On Error Resume Next
+        db.Execute "ALTER TABLE [" & T_S2 & "] DROP COLUMN [AnmerkungQualitaet];", dbFailOnError
+        If Err.Number <> 0 Then
+            Debug.Print "  WARNUNG: leere AnmerkungQualitaet konnte nicht entfernt werden (" & _
+                        Err.Number & " " & Err.Description & ") - Rename wird uebersprungen."
+            Err.Clear
+            On Error GoTo 0
+            Exit Sub
+        End If
+        On Error GoTo 0
+        db.TableDefs.Refresh
+    End If
+
+    Set td = db.TableDefs(T_S2)
+    On Error Resume Next
+    td.Fields("Anmerkung").Name = "AnmerkungQualitaet"
+    If Err.Number <> 0 Then
+        Debug.Print "  WARNUNG: Umbenennen Anmerkung -> AnmerkungQualitaet fehlgeschlagen (" & _
+                    Err.Number & " " & Err.Description & ")"
+        Err.Clear
+    Else
+        Debug.Print "  Feld umbenannt:           Anmerkung -> AnmerkungQualitaet"
+    End If
+    On Error GoTo 0
 End Sub
 
 Private Function EinheitenListe() As String
@@ -356,7 +434,7 @@ Public Sub ImportAbfragenStatus2()
     ' beim ERSTEN Pull scheitert der Import aber, weil die Tabellenspalten noch
     ' fehlen. Deshalb hier erneut, nachdem CreateTabelleStatus2 gelaufen ist.
     '
-    ' Die drei RV-Abruf-Abfragen liegen in Abfragen\Berichte\ und werden vom
+    ' Die RV-Abruf-Abfragen liegen in Abfragen\Berichte\ und werden vom
     ' Pull grundsaetzlich nicht erfasst. Sie muessen hier mit, weil die
     ' Basisabfrage jetzt auf Status2_Massnahme_Summe joint - ein Alleinlauf von
     ' modSetupFelder.CreateAbfrageRVAbruf wuerde sonst an Fehler 3078 scheitern.
@@ -365,7 +443,10 @@ Public Sub ImportAbfragenStatus2()
     ImportQueryFromRepo Q_SUMME, ""
     ImportQueryFromRepo "RV-Abruf Grundlagendarstellung", "Berichte"
     ImportQueryFromRepo "RV-Abruf Grundlagendarstellung - nur Bauma" & Uml("ss") & "nahmen", "Berichte"
-    ImportQueryFromRepo "RV-Abruf Grundlagendarstellung - Bau und Dienstleistung", "Berichte"
+    ImportQueryFromRepo "ARP-01 - RV-Abruf Grundlagendarstellung", "Berichte"
+    ImportQueryFromRepo "UEGARP-02 - RV-Abruf Grundlagendarstellung", "Berichte"
+    ImportQueryFromRepo "RV-Abruf Status2 Positionen", "Berichte"
+    ImportQueryFromRepo "RV-Abruf Status2 Vergleich", "Berichte"
 
     Debug.Print "OK: ImportAbfragenStatus2 abgeschlossen"
     Exit Sub
@@ -474,6 +555,7 @@ Public Sub CreateFormStatus2Unter()
         Debug.Print "  Formular war schon vorhanden: " & F_SUB & " (Code wird aktualisiert)"
         DoCmd.OpenForm F_SUB, acDesign, , , , acHidden
         Set frm = Forms(F_SUB)
+        ErgaenzeFelderStatus2Unter frm
         InsertFormCode frm, F_SUB
         DoCmd.Close acForm, F_SUB, acSaveYes
         Debug.Print "OK: CreateFormStatus2Unter abgeschlossen (Code aktualisiert)"
@@ -522,11 +604,17 @@ Public Sub CreateFormStatus2Unter()
     ctl.Locked = True
 
     NeuFeld sTemp, "Langtext", 13300, 4000
-    NeuFeld sTemp, "Anmerkung", 17350, 3000
+
+    Set ctl = CreateControl(sTemp, acTextBox, acDetail, "", "Risiko_Prozentsatz", 17350, 100, 1200, ZH)
+    ctl.Name = "Risiko_Prozentsatz"
+    ctl.Format = "Percent"
+
+    NeuFeld sTemp, "Menge_Qualitaet", 18600, 2000
+    NeuFeld sTemp, "AnmerkungQualitaet", 20650, 3000
 
     ' Massnahme_ID muss als Steuerelement existieren, damit der Formularcode
     ' sie lesen und im BeforeInsert setzen kann. Im Datenblatt ausgeblendet.
-    Set ctl = NeuFeld(sTemp, "Massnahme_ID", 20400, 900)
+    Set ctl = NeuFeld(sTemp, "Massnahme_ID", 23700, 900)
     On Error Resume Next
     ctl.ColumnHidden = True
     Err.Clear
@@ -548,6 +636,55 @@ ErrHandler:
     Debug.Print "  Err.Description: " & Err.Description
     Debug.Print "  Err.Source:      " & Err.Source
 End Sub
+
+Private Sub ErgaenzeFelderStatus2Unter(frm As Form)
+    ' Ergaenzt die drei neuen Felder in einem bereits bestehenden Formular,
+    ' ohne die vorhandenen Steuerelemente (und damit erfasste Daten) anzutasten.
+    ' Reihenfolge/Position ist hier zweitrangig - Access haengt neue
+    ' Datenblattspalten ans Ende, das reicht fuer ein Nachruesten.
+    On Error GoTo ErrHandler
+
+    Dim ctl As Control
+    Dim sForm As String
+    sForm = frm.Name
+
+    If ControlExists(frm, "Anmerkung") And Not ControlExists(frm, "AnmerkungQualitaet") Then
+        frm.Controls("Anmerkung").Name = "AnmerkungQualitaet"
+        Debug.Print "  Steuerelement umbenannt: Anmerkung -> AnmerkungQualitaet"
+    End If
+
+    If Not ControlExists(frm, "Risiko_Prozentsatz") Then
+        Set ctl = CreateControl(sForm, acTextBox, acDetail, "", "Risiko_Prozentsatz", 17350, 100, 1200, ZH)
+        ctl.Name = "Risiko_Prozentsatz"
+        ctl.Format = "Percent"
+        Debug.Print "  Steuerelement angelegt:  Risiko_Prozentsatz"
+    End If
+
+    If Not ControlExists(frm, "Menge_Qualitaet") Then
+        NeuFeld sForm, "Menge_Qualitaet", 18600, 2000
+        Debug.Print "  Steuerelement angelegt:  Menge_Qualitaet"
+    End If
+
+    If Not ControlExists(frm, "AnmerkungQualitaet") Then
+        NeuFeld sForm, "AnmerkungQualitaet", 20650, 3000
+        Debug.Print "  Steuerelement angelegt:  AnmerkungQualitaet"
+    End If
+
+    Exit Sub
+ErrHandler:
+    Debug.Print "FEHLER in ErgaenzeFelderStatus2Unter"
+    Debug.Print "  Err.Number:      " & Err.Number
+    Debug.Print "  Err.Description: " & Err.Description
+    Debug.Print "  Err.Source:      " & Err.Source
+End Sub
+
+Private Function ControlExists(frm As Form, sName As String) As Boolean
+    Dim ctl As Control
+    On Error Resume Next
+    Set ctl = frm.Controls(sName)
+    ControlExists = (Err.Number = 0)
+    Err.Clear
+End Function
 
 Private Function NeuFeld(sForm As String, sFeld As String, lLeft As Long, _
                          lBreite As Long) As Control

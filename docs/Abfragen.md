@@ -43,10 +43,12 @@ Inbetriebnahme: **Pull** → `modSetupKostenverfolgung.SetupKostenverfolgungKomp
 | `QB - Prognose BAK nach Region und Capex.txt` | Prognose BAK nach Region + CAPEX |
 | `QB - Ueberblick Budget nach Regionen.txt` | Übersichts-Budget nach Regionen |
 | `Kostenverfolgung_KG.txt` | Datensatzquelle der drei Kostenverfolgungs-Berichte (Gesamtprogramm / Region / Standort) |
-| `RV-Abruf Grundlagendarstellung.txt` | Analog QB Region/CAPEX, ohne CAPEX-Spalten, mit `Menge_Qualität` + `Dienstleistung` + `Abrufpaket` |
+| `RV-Abruf Grundlagendarstellung.txt` | Analog QB Region/CAPEX, ohne CAPEX-Spalten, mit `Menge_Qualität` + `Dienstleistung` + `Abrufpaket`. LEFT JOIN auf `Status2_Massnahme_Summe` liefert zusätzlich `Risiko_Status2_Wert`. Feld heißt `AktuellsterKostenstand` (vormals `Kostenstand`); keine Format-Textfelder mehr für `PP_BD6_Wert`/`PPBD6_Projektrisiko_Wert` — Currency-Darstellung läuft über die Formateigenschaft des Steuerelements im Bericht |
 | `RV-Abruf Grundlagendarstellung - nur Baumaßnahmen.txt` | Wie oben, gefiltert auf leere `Dienstleistung` (= Baumaßnahmen) |
-| `ARP-01 - RV-Abruf Grundlagendarstellung.txt` | Wie „Bau und Dienstleistung" (Feld `Block_Sort`/`Block_Text`), zusätzlich gefiltert auf `Abrufpaket="ARP-01"`. Ehemals `RV-Abruf Grundlagendarstellung - Bau und Dienstleistung.txt`; „- Bau und Dienstleistung" im Namen entfernt, da Access-Objektnamen auf 64 Zeichen begrenzt sind (Fehler 3125) |
-| `UEGARP-02 - RV-Abruf Grundlagendarstellung.txt` | Wie oben, gefiltert auf `Abrufpaket="UEARP-02"`. Abfragename ASCII (`UEGARP-02`) und ohne „- Bau und Dienstleistung" (Längenlimit); der Filterwert im Feld `Abrufpaket` ist ebenfalls ASCII (`UEARP-02`), nicht `ÜGARP-02` — Access-Textvergleich ist exakt, ein Ü/E-Tippfehler lieferte zunächst 0 Zeilen (`backlog.md`). Zugehöriger Bericht ist eine Kopie des ARP-01-Berichts mit umgehängter Datensatzquelle |
+| `ARP-01 - RV-Abruf Grundlagendarstellung.txt` | Filtert auf `Abrufpaket="ARP-01"`, Gruppierung nur noch über `Dienstleistung_Sort`/`Dienstleistung_Gruppe` (3 Stufen: ÖBA+/Andere/Baumaßnahmen) — `Block_Sort`/`Block_Text` (2 Stufen) entfernt, da redundant. Status-1-Block direkt neben `PP_BD6_Wert`: `Risiko_Prozentsatz`, `Status1_Risiko_Wert`/`Status1_inkl_Risiko_Wert` (vormals `Risiko_Wert`/`PP_BD6_inkl_Risiko_Wert`) — `Risiko_Prozentsatz` ist ein reiner Status-1-Wert (aus `ProjektrisikoProzentsatz` der Maßnahmenliste, nur normiert), unabhängig von Status2-Positionen. Ehemals `RV-Abruf Grundlagendarstellung - Bau und Dienstleistung.txt`; „- Bau und Dienstleistung" im Namen entfernt, da Access-Objektnamen auf 64 Zeichen begrenzt sind (Fehler 3125). `Risiko_Aktuell_Wert` schaltet auf `Risiko_Status2_Wert` um, sobald Status2_Anzahl > 0 (analog `PP_Aktuell_Wert`) |
+| `UEGARP-02 - RV-Abruf Grundlagendarstellung.txt` | Wie ARP-01 (gleicher Spaltenaufbau, `Block_Sort`/`Block_Text` entfernt, `Status1_Risiko_Wert`/`Status1_inkl_Risiko_Wert`), gefiltert auf `Abrufpaket="UEARP-02"`. Abfragename ASCII (`UEGARP-02`) und ohne „- Bau und Dienstleistung" (Längenlimit); der Filterwert im Feld `Abrufpaket` ist ebenfalls ASCII (`UEARP-02`), nicht `ÜGARP-02` — Access-Textvergleich ist exakt, ein Ü/E-Tippfehler lieferte zunächst 0 Zeilen (`backlog.md`). Zugehöriger Bericht ist eine Kopie des ARP-01-Berichts mit umgehängter Datensatzquelle |
+| `RV-Abruf Status2 Positionen.txt` | Granular: eine Zeile je Status-2-Position (`01a_MassnahmenlisteStatus2`) mit Standort-/Maßnahmenkontext und Risikobetrag je Position |
+| `RV-Abruf Status2 Vergleich.txt` | Maßnahmenebene: Schätzung vs. Positionssumme inkl. Risiko nebeneinander, nur Maßnahmen mit `Status2_Anzahl > 0` |
 | `Rechnungsdeckblatt SR.txt` / `Rechnungsdeckblatt TR.txt` | Rechnungsdeckblätter |
 | `Vergabevorschläge.txt` | Vergabevorschläge |
 | `Warnschreiben - Prognose BAK nach Region und Capex.txt` | Warnschreiben BAK nach Region + CAPEX |
@@ -61,12 +63,18 @@ Eine grobe Maßnahme aus `01_Maßnahmenliste` (z. B. „Brandschutztore") wird z
 
 | Objekt | Zweck |
 |---|---|
-| Tabelle `01a_MassnahmenlisteStatus2` | Positionen, 1:n über `Massnahme_ID` |
-| Abfrage `Status2_Massnahme_Summe` | `Status2_Anzahl` und `Summe_Status2_Wert` je Maßnahme |
-| Felder `PP_Aktuell_Wert` / `Kostenstand` | In `RV-Abruf Grundlagendarstellung`: schalten je Maßnahme automatisch um, sobald Positionen existieren |
+| Tabelle `01a_MassnahmenlisteStatus2` | Positionen, 1:n über `Massnahme_ID`. Je Position zusätzlich `Risiko_Prozentsatz` (0–1, Standard 0%), `Menge_Qualitaet`, `AnmerkungQualitaet` (vormals `Anmerkung`) |
+| Abfrage `Status2_Massnahme_Summe` | `Status2_Anzahl`, `Summe_Status2_Wert` und `Risiko_Status2_Wert` (Summe der positionsbezogenen Risikobeträge) je Maßnahme |
+| Felder `PP_Aktuell_Wert` / `Risiko_Aktuell_Wert` / `AktuellsterKostenstand` | In `RV-Abruf Grundlagendarstellung`: schalten je Maßnahme automatisch um, sobald Positionen existieren |
+| Abfrage `RV-Abruf Status2 Positionen` | Granulare Sicht: eine Zeile je Position mit Standortkontext und Risikobetrag |
+| Abfrage `RV-Abruf Status2 Vergleich` | Maßnahmenebene: Schätzung vs. Positionssumme inkl. Risiko nebeneinander |
 | Formular `frm_Massnahmen_Status2` | Auswahl Region → Standort → Maßnahme, darunter das Positions-Datenblatt mit Live-Summe und Abweichung |
 
-> **Die Berichte schalten nicht von selbst um.** `PP_BD6_Wert` bleibt die reine Schätzung; wer Status 2 im Bericht sehen will, bindet die Steuerelemente auf `PP_Aktuell_Wert` um. Ebenso rechnet `KV_Prognose_Offen` weiter mit `Massnahme_PPBD6_Projektrisiko` — bewusst unangetastet, siehe `backlog.md` B-17/B-18.
+> **Menge_Qualitaet/AnmerkungQualitaet bleiben Positionsdetail.** Anders als `Risiko_Prozentsatz` werden sie in `Status2_Massnahme_Summe` NICHT aggregiert (keine sinnvolle Zusammenfassung von Freitext zu einer Zeile je Maßnahme) und fließen deshalb nicht in `RV-Abruf Grundlagendarstellung` ein — dort zeigen die gleichnamigen Felder weiterhin den Maßnahmen-Wert (Status 1), auch wenn Status 2 existiert. Sichtbar sind die Positionswerte nur im Unterformular bzw. in `RV-Abruf Status2 Positionen`.
+
+> **Risiko wird bei Status 2 je Position erfasst, nicht mehr als ein Satz auf die Maßnahme.** Einzelne Positionen tragen meist kein oder ein geringeres Risiko als die grobe Schätzung — der Maßnahmenwert `ProjektrisikoProzentsatz` ist dann nicht mehr aktuell. `Status2_Massnahme_Summe.Risiko_Status2_Wert` ist deshalb bewusst ein **absoluter Betrag** (Summe der positionsbezogenen Risikobeträge), kein Satz — ein gewichteter Durchschnittssatz über Positionen mit stark unterschiedlichem Risiko wäre irreführend.
+
+> **Die Berichte schalten nicht von selbst um.** `PP_BD6_Wert` bleibt die reine Schätzung; wer Status 2 im Bericht sehen will, bindet die Steuerelemente auf `PP_Aktuell_Wert` (bzw. `Risiko_Aktuell_Wert`) um. Ebenso rechnet `KV_Prognose_Offen` weiter mit `Massnahme_PPBD6_Projektrisiko` — bewusst unangetastet, siehe `backlog.md` B-17/B-18.
 
 Inbetriebnahme: **Pull** → `modSetupStatus2.SetupStatus2Komplett` → Direktbereich (Strg+G) prüfen → **Push**.
 

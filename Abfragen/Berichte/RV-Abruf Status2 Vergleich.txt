@@ -1,0 +1,4 @@
+SELECT p.Programmname, p.Region, p.[TypStandortname], p.Massnahme_ID, p.[Maﬂnahme_Maﬂnahme], p.AktuellsterKostenstand, p.PP_BD6_Wert, Round(p.PP_BD6_Wert*p.ProjektrisikoProzentsatz,2) AS Risiko_BD6_Wert, p.Status2_Anzahl, p.Summe_Status2_Wert, p.Risiko_Status2_Wert, p.PP_Aktuell_Wert, IIf(p.Status2_Anzahl>0,p.Risiko_Status2_Wert,Round(p.PP_BD6_Wert*p.ProjektrisikoProzentsatz,2)) AS Risiko_Aktuell_Wert, p.PP_Aktuell_Wert-p.PP_BD6_Wert AS Differenz_Wert
+FROM [RV-Abruf Grundlagendarstellung] AS p
+WHERE p.Status2_Anzahl>0
+ORDER BY p.Programmname, p.Region, p.[TypStandortname], p.[Maﬂnahme_Maﬂnahme];
