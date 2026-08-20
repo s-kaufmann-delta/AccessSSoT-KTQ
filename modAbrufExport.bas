@@ -134,13 +134,17 @@ Private Sub EnsureDatenlisteSheet()
     ws.Range("E1").Value = "Zielblatt"
     ws.Range("F1").Value = "Kategoriespalte"
     ws.Range("G1").Value = "Dateiname"
+    ws.Range("H1").Value = "Honorar_Hauptleistung"
+    ws.Range("I1").Value = "Honorar_Optional"
 
     ' Alte Zeilen komplett entfernen, bevor neu aufgebaut wird - sonst haengt ein erneuter
     ' Lauf von SetupDatenlisteKomplett immer weitere (teils veraltete) Zeilen an Row 2..letzte an.
+    ' H/I (Honorar) werden mitgeleert, da die Zeilenreihenfolge beim Neuaufbau (Dictionary-Iteration)
+    ' nicht garantiert stabil ist - ein erneuter ExportAbrufformulare-Lauf befuellt sie wieder.
     Dim letzteAlteZeile As Long
     letzteAlteZeile = ws.Cells(ws.Rows.Count, "A").End(xlUp).Row
     If letzteAlteZeile >= 2 Then
-        ws.Range("A2:G" & letzteAlteZeile).ClearContents
+        ws.Range("A2:I" & letzteAlteZeile).ClearContents
     End If
 
     BuildDatenlisteFormulas ws, "Rohdaten_UEGARP02", "UEGARP-02"
@@ -337,6 +341,14 @@ Private Sub ExportEineZeile(datenWs As Worksheet, zeile As Long, zielPfad As Str
     Next i
 
     zielWs.Range("AC12").Value = standort
+
+    aktion = "Honorar auslesen und in Datenliste zurueckschreiben"
+    ' AG16/AG17 (Honorar Hauptleistung / optionale Leistung) berechnen sich per Formel
+    ' automatisch aus den soeben gesetzten Baukosten. Ohne explizites Calculate liest
+    ' Value hier teils noch den alten (leeren) Formelstand der frischen Blattkopie aus.
+    zielWs.Calculate
+    datenWs.Cells(zeile, "H").Value = zielWs.Range("AG16").Value
+    datenWs.Cells(zeile, "I").Value = zielWs.Range("AG17").Value
 
     aktion = "Blattschutz aktivieren"
     zielWs.Cells.Locked = True

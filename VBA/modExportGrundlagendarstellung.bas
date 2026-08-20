@@ -5,22 +5,26 @@ Option Explicit
 ' ==============================================================================
 '  Export Grundlagendarstellung ARP-01 / UEGARP-02 - ein PDF je Standort
 '
-'  Die beiden Berichte "ARP-01 - RV-Abruf Grundlagendarstellung" und
-'  "UEGARP-02 - RV-Abruf Grundlagendarstellung" sind nach TypStandortname
+'  Die beiden Berichte "ARP-01 RV-Abruf Grundlagendarstellung" und
+'  "UEGARP-02 RV-Abruf Grundlagendarstellung" (Datenquelle: die gleichnamigen
+'  Abfragen MIT Bindestrich nach der Paketkennung) sind nach TypStandortname
 '  gruppiert und liefern in einem Rutsch alle Standorte auf einmal (30+ Seiten).
 '  Dieses Modul exportiert stattdessen je Standort ein eigenes PDF, mit
 '  Dateinamen passend zu den Excel-Abrufformularen aus modAbrufExport.
 '
-'  Falls die Berichtsnamen in Access von den Konstanten RPT_ARP01/RPT_UEGARP
-'  abweichen, hier anpassen.
+'  Falls Berichts- oder Abfragenamen in Access von den Konstanten
+'  RPT_ARP01/RPT_UEGARP/QRY_ARP01/QRY_UEGARP abweichen, hier anpassen.
 ' ==============================================================================
 
 Private Const REPO_PATH As String = _
     "C:\Users\s.kaufmann\OneDrive - Delta Group\91_Prototypen\12_AccessSSoT-KTQ\"
 Private Const ZIELORDNER As String = "Export"
 
-Private Const RPT_ARP01 As String = "ARP-01 - RV-Abruf Grundlagendarstellung"
-Private Const RPT_UEGARP As String = "UEGARP-02 - RV-Abruf Grundlagendarstellung"
+Private Const RPT_ARP01 As String = "ARP-01 RV-Abruf Grundlagendarstellung"
+Private Const RPT_UEGARP As String = "UEGARP-02 RV-Abruf Grundlagendarstellung"
+
+Private Const QRY_ARP01 As String = "ARP-01 - RV-Abruf Grundlagendarstellung"
+Private Const QRY_UEGARP As String = "UEGARP-02 - RV-Abruf Grundlagendarstellung"
 
 Private Const FILTER_FELD As String = "TypStandortname"
 
@@ -37,8 +41,8 @@ Public Sub ExportGrundlagendarstellungen()
 
     Dim n As Long
     n = 0
-    n = n + ExportBerichtJeStandort(RPT_ARP01, "ARP-01", zielPfad)
-    n = n + ExportBerichtJeStandort(RPT_UEGARP, "UEGARP-02", zielPfad)
+    n = n + ExportBerichtJeStandort(RPT_ARP01, QRY_ARP01, "ARP-01", zielPfad)
+    n = n + ExportBerichtJeStandort(RPT_UEGARP, QRY_UEGARP, "UEGARP-02", zielPfad)
 
     Debug.Print "OK: ExportGrundlagendarstellungen abgeschlossen - " & n & " PDFs erzeugt"
     MsgBox n & " PDFs erzeugt in:" & vbCrLf & zielPfad, vbInformation
@@ -54,7 +58,7 @@ End Sub
 ' ==============================================================================
 '  Exportiert einen Bericht einmal je eindeutigem TypStandortname
 ' ==============================================================================
-Private Function ExportBerichtJeStandort(berichtName As String, abrufpaket As String, zielPfad As String) As Long
+Private Function ExportBerichtJeStandort(berichtName As String, abfrageName As String, abrufpaket As String, zielPfad As String) As Long
     On Error GoTo ErrHandler
 
     Dim aktion As String
@@ -67,7 +71,7 @@ Private Function ExportBerichtJeStandort(berichtName As String, abrufpaket As St
     Dim rs As DAO.Recordset
     Set db = CurrentDb
     Set rs = db.OpenRecordset( _
-        "SELECT DISTINCT [" & FILTER_FELD & "] AS Standort FROM [" & berichtName & "] " & _
+        "SELECT DISTINCT [" & FILTER_FELD & "] AS Standort FROM [" & abfrageName & "] " & _
         "WHERE [" & FILTER_FELD & "] Is Not Null ORDER BY [" & FILTER_FELD & "]", dbOpenSnapshot)
 
     Do While Not rs.EOF
